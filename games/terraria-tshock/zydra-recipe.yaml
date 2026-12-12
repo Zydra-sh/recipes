@@ -1,0 +1,35 @@
+zydra-recipe: 2
+id: terraria-tshock
+version: 2
+name: Terraria server (TShock)
+summary: A Terraria server with accounts, admin tools and plugins. With a plan, friends join at its own address.
+category: games
+tags: [terraria, game-server, plugins]
+description: A Terraria server on [TShock](https://ikebukuro.tshock.co/), with accounts, groups, anti-cheat and plugins. A medium world called Zydra is made on first start.
+notes:
+  - On the first start the console shows a setup code. Join the game and type `/setup` followed by that code to make yourself the owner.
+  - Players need Terraria 1.4.5. Friends choose Join via IP and type the address and port Zydra shows.
+docs: https://ikebukuro.tshock.co/
+features: [game-server, always-on]
+audience: {gamers: 85, developers: 25, creatives: 10}
+popularity: 50
+needs:
+  plan: any
+  memory-mb: 1024
+  disk-mb: 1024
+packages: [tshock]
+ports:
+  - name: game
+    port: 7778
+    protocol: tcp
+    publish: game
+data: [worlds, tshock, logs]
+services:
+  - name: server
+    dir: data
+    run: exec TShock.Server -port "$PORT_GAME" -maxplayers 8 -world "$ZYDRA_DATA/worlds/Zydra.wld" -autocreate 2 -worldname Zydra -configpath "$ZYDRA_DATA/tshock" -logpath "$ZYDRA_DATA/logs"
+    awake: true
+    console: true
+    health:
+      tcp: game
+      timeout: 8m

@@ -1,0 +1,16 @@
+# A recipe of your own. Say what it installs (packages, from Nixpkgs),
+# what it runs once (setup) and what it keeps running (services), then
+# Test it. Nothing runs until you approve its launch.
+zydra-recipe: 2
+id: blank
+name: My recipe
+summary: Say in one line what it does.
+version: "1"
+category: self-hosted
+needs:
+  plan: any
+packages: []
+setup: []
+services: []
+open:
+  - terminal: echo "Hello from my recipe. Change zydra-recipe.yaml to make it do more."; exec bash

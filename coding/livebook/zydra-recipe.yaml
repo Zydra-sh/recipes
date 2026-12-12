@@ -1,0 +1,28 @@
+zydra-recipe: 1
+id: livebook
+name: Livebook
+summary: Interactive Elixir notebooks with charts and smart cells.
+category: coding
+tags: [elixir, notebooks, data]
+description: "[Livebook](https://livebook.dev) notebooks run Elixir code with live collaboration and save as plain `.livemd` Markdown files in `~/notebooks`."
+notes:
+  - It asks for no token, so publish port 8092 only as private. Its output frames use port 8108.
+docs: https://livebook.dev/
+features: [self-hosted]
+audience: {gamers: 5, developers: 75, creatives: 15}
+popularity: 30
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#livebook
+  - mkdir -p ~/notebooks
+services:
+  - name: livebook
+    run: LIVEBOOK_IP=127.0.0.1 LIVEBOOK_PORT=8092 LIVEBOOK_IFRAME_PORT=8108 LIVEBOOK_TOKEN_ENABLED=false LIVEBOOK_HOME="$HOME/notebooks" exec nix shell nixpkgs#livebook -c livebook start
+    awake: false
+open:
+  - website: http://127.0.0.1:8092/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8092/
+  timeout: 3m

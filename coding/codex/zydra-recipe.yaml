@@ -1,0 +1,27 @@
+zydra-recipe: 1
+id: codex
+name: Codex
+summary: OpenAI's coding agent in a terminal. Ask it in plain words to build, fix or explain code.
+category: coding
+tags: [openai, terminal]
+description: "[Codex CLI](https://developers.openai.com/codex/cli) 0.169.0, OpenAI's open source coding agent. It reads your code, edits files and runs commands in the folder you start it in."
+notes:
+  - Have a ChatGPT plan instead of an API key? Run `codex login --device-auth` in the terminal and follow the link it prints.
+docs: https://developers.openai.com/codex/cli
+features: [agents]
+audience: {gamers: 5, developers: 90, creatives: 10}
+popularity: 80
+needs:
+  plan: any
+tools: [codex]
+credentials:
+  - preset: openai
+    help: https://platform.openai.com/api-keys
+setup:
+  - printenv OPENAI_API_KEY | codex login --with-api-key
+open:
+  - terminal: codex
+health:
+  # Exits 1 with "Not logged in" until a key or a ChatGPT sign-in is saved.
+  run: codex login status
+  timeout: 30s

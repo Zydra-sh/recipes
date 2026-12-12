@@ -1,0 +1,45 @@
+zydra-recipe: 1
+id: discord-bot
+name: Discord bot
+summary: Your own Discord bot, answered by Claude. It chats and searches the web in your server, and cannot touch your files.
+category: chat-bots
+tags: [discord, always-on, starter, hermes]
+description: A Discord bot run by [Hermes Agent](https://hermes-agent.nousresearch.com) v0.23.6, in a Hermes profile of its own. It answers when someone @mentions it in a server and can remember things.
+notes:
+  - Make the bot in the [Discord Developer Portal](https://discord.com/developers/applications). On its Bot page turn on Message Content Intent and Server Members Intent, or Discord refuses it.
+  - On the Bot page press Reset Token and copy the token. Invite the bot to your server from the Installation page.
+  - After launch, send your bot a direct message. It answers with a pairing code; paste it into the terminal that opens.
+  - Change the bot's personality in `~/.hermes/profiles/discordbot/SOUL.md`.
+docs: https://hermes-agent.nousresearch.com/docs/user-guide/messaging/discord
+features: [agents, always-on, self-hosted]
+audience: {gamers: 25, developers: 60, creatives: 20}
+popularity: 60
+needs:
+  plan: any
+tools: [hermes, jq]
+credentials:
+  - preset: anthropic
+    help: https://console.anthropic.com/settings/keys
+  - name: Discord bot token
+    secret: in-desktop
+    env: DISCORD_BOT_TOKEN
+    help: https://hermes-agent.nousresearch.com/docs/user-guide/messaging/discord
+setup:
+  - hermes profile show discordbot >/dev/null 2>&1 || hermes profile create discordbot --no-alias
+  # Hermes runs one gateway for all profiles unless a profile asks for its
+  # own; this one does, so it keeps running when other Hermes bots stop.
+  - hermes -p discordbot config set --force gateway.standalone true
+  - hermes -p discordbot config set model.provider anthropic
+  - hermes -p discordbot config set model.default claude-sonnet-5
+  - hermes -p discordbot tools disable --platform discord terminal file code_execution browser computer_use delegation cronjob
+services:
+  - name: gateway
+    run: hermes -p discordbot gateway run --replace --external-supervisor
+    awake: true
+open:
+  - terminal: printf 'Pairing code from your bot (paste it, then press Enter) '; read -r code && hermes -p discordbot pairing approve discord "$code"
+health:
+  # The gateway writes its state to this file; wait until Discord accepts
+  # the bot.
+  run: for i in $(seq 40); do jq -e '.gateway_state == "running" and .platforms.discord.state == "connected"' ~/.hermes/profiles/discordbot/gateway_state.json >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1
+  timeout: 2m

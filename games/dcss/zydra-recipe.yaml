@@ -1,0 +1,23 @@
+zydra-recipe: 2
+id: dcss
+name: Dungeon Crawl Stone Soup
+summary: The classic roguelike, played right in a terminal window.
+category: games
+tags: [games, roguelike, terminal]
+description: "[Dungeon Crawl Stone Soup](https://crawl.develz.org), the open source roguelike where every death teaches you something."
+notes:
+  - Arrow keys move. Press `?` for help.
+docs: https://crawl.develz.org/
+features: [timeline]
+audience: {gamers: 75, developers: 30, creatives: 10}
+popularity: 27
+needs:
+  plan: any
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#crawl
+open:
+  - terminal: exec nix shell nixpkgs#crawl -c crawl
+health:
+  run: nix build --no-link nixpkgs#crawl
+  timeout: 2m

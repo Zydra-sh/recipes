@@ -1,0 +1,30 @@
+zydra-recipe: 1
+id: vaultwarden
+name: Vaultwarden passwords
+summary: Your own password manager server for the Bitwarden apps and browser extensions.
+category: self-hosted
+tags: [passwords, bitwarden, privacy]
+description: An unofficial Bitwarden server written in Rust. It works with the official Bitwarden apps and browser extensions.
+notes:
+  - Make your account on the first page.
+  - "Bitwarden apps need HTTPS: publish port 8222 in Ports (Alt+I) and give the apps that address as a self-hosted server."
+  - The vault is part of this desktop's timeline, so rewinding the desktop rewinds the vault too.
+docs: https://github.com/dani-garcia/vaultwarden/wiki
+features: [self-hosted]
+audience: {gamers: 5, developers: 65, creatives: 15}
+popularity: 55
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#vaultwarden nixpkgs#vaultwarden.webvault
+  - mkdir -p ~/apps/vaultwarden
+services:
+  - name: vaultwarden
+    run: W=$(nix build --no-link --print-out-paths nixpkgs#vaultwarden.webvault) && ROCKET_ADDRESS=127.0.0.1 ROCKET_PORT=8222 DATA_FOLDER="$HOME/apps/vaultwarden" WEB_VAULT_FOLDER="$W/share/vaultwarden/vault" exec nix shell nixpkgs#vaultwarden -c vaultwarden
+    awake: false
+open:
+  - website: http://127.0.0.1:8222/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8222/alive
+  timeout: 2m

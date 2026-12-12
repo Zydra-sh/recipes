@@ -1,0 +1,23 @@
+zydra-recipe: 1
+id: opencode
+name: OpenCode
+summary: An open-source coding agent with a friendly terminal screen. It uses Claude through your Anthropic key.
+category: coding
+tags: [anthropic, terminal, open-source]
+description: "[OpenCode](https://opencode.ai) 1.19.5, an open-source coding agent for the terminal."
+docs: https://opencode.ai/docs/
+features: [agents]
+audience: {gamers: 5, developers: 90, creatives: 10}
+popularity: 60
+needs:
+  plan: any
+tools: [opencode]
+credentials:
+  - preset: anthropic
+    help: https://console.anthropic.com/settings/keys
+open:
+  - terminal: opencode
+health:
+  # Lists the keys OpenCode found; the Anthropic one must be among them.
+  run: opencode auth list | grep -q ANTHROPIC_API_KEY
+  timeout: 30s

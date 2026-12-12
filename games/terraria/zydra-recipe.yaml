@@ -1,0 +1,39 @@
+zydra-recipe: 2
+id: terraria
+version: 2
+name: Terraria server
+summary: A Terraria world that stays up. With a plan, friends join at its own address.
+category: games
+tags: [terraria, game-server]
+description: The official Terraria dedicated server, downloaded from terraria.org by your desktop. A medium world called Zydra is made on first start, which takes a minute or two.
+notes:
+  - Players need the same Terraria version, 1.4.5.8.
+  - In Terraria, friends choose Join via IP and type the address and port Zydra shows.
+  - In the console window, type `help` and press Enter to list server commands.
+docs: https://terraria.wiki.gg/wiki/Server
+features: [game-server, always-on]
+audience: {gamers: 90, developers: 15, creatives: 15}
+popularity: 70
+needs:
+  plan: any
+  memory-mb: 1536
+  disk-mb: 1024
+packages:
+  - attr: terraria-server
+    unfree: true
+    licence: Terraria server licence, fetched from terraria.org
+ports:
+  - name: game
+    port: 7777
+    protocol: tcp
+    publish: game
+data: [worlds]
+services:
+  - name: server
+    dir: data
+    run: exec TerrariaServer -port "$PORT_GAME" -maxplayers 8 -world "$ZYDRA_DATA/worlds/Zydra.wld" -autocreate 2 -worldname Zydra
+    awake: true
+    console: true
+    health:
+      tcp: game
+      timeout: 8m

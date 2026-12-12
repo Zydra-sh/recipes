@@ -1,0 +1,74 @@
+zydra-recipe: 2
+id: minecraft-modpack
+version: 1
+name: Minecraft modpack server
+summary: Any Modrinth modpack as your own Minecraft server. Launching accepts the Minecraft EULA.
+category: games
+tags: [minecraft, game-server, modpack, modrinth, java]
+description: Type a pack's name from [Modrinth](https://modrinth.com/modpacks), the last part of its address, and it runs as your server. Fabric, Quilt, Forge and NeoForge packs work. The default is Vanilla Perfected for Minecraft 26.3.
+notes:
+  - Launching writes `eula=true`, so launching means you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA).
+  - Friends need the same pack in their launcher (Modrinth App or Prism Launcher) to join.
+  - Only mods the pack marks for servers are installed. Changing the pack replaces the mods folder and keeps the world.
+  - In the console window, type `op YourName` and press Enter to make yourself an operator.
+docs: https://github.com/nothub/mrpack-install
+features: [game-server, always-on]
+audience: {gamers: 95, developers: 25, creatives: 15}
+popularity: 65
+needs:
+  plan: any
+  memory-mb: 6144
+  disk-mb: 10240
+packages: [mrpack-install, jdk25_headless, jdk21_headless]
+inputs:
+  - id: pack
+    label: Modrinth modpack
+    kind: text
+    default: vanilla-perfected
+    env: MC_PACK
+    help: https://modrinth.com/modpacks?sid=server
+  - id: pack-version
+    label: Pack version (empty for the newest)
+    kind: text
+    default: 1.0.0+26.3
+    env: MC_PACK_VERSION
+  - id: java
+    label: Java version
+    kind: choice
+    default: "25"
+    choices: ["25", "21"]
+    env: MC_JAVA
+    help: https://minecraft.wiki/w/Tutorial:Update_Java
+  - id: memory
+    label: Server memory
+    kind: choice
+    default: 4G
+    choices: [2G, 3G, 4G, 5G, 6G]
+    env: MC_MEMORY
+ports:
+  - name: game
+    port: 25568
+    protocol: tcp
+    publish: game
+data: [server]
+setup:
+  - mkdir -p "$ZYDRA_DATA/server" && cd "$ZYDRA_DATA/server" && if [ "$(cat .zydra-pack 2>/dev/null)" != "$MC_PACK $MC_PACK_VERSION" ]; then rm -rf mods && mrpack-install "$MC_PACK" ${MC_PACK_VERSION:+"$MC_PACK_VERSION"} --server-dir . --server-file server.jar && printf '%s\n' "$MC_PACK $MC_PACK_VERSION" > .zydra-pack; fi
+files:
+  - path: server/eula.txt
+    text: "eula=true\n"
+    replace: true
+  - path: server/server.properties
+    text: "server-port=${PORT_GAME}\nmotd=A modded Minecraft server in Zydra\nview-distance=8\n"
+    replace: false
+services:
+  - name: server
+    dir: data/server
+    run: java=$(type -ap java | awk -v v="openjdk-headless-$MC_JAVA" 'index($0, v) { print; exit }'); if [ -x run.sh ]; then printf '%s\n' -Xms1G "-Xmx$MC_MEMORY" > user_jvm_args.txt && PATH="$(dirname "$java"):$PATH" exec ./run.sh nogui; else exec "$java" -Xms1G "-Xmx$MC_MEMORY" -jar server.jar nogui; fi
+    awake: true
+    console: true
+    health:
+      tcp: game
+      timeout: 10m
+progress:
+  - label: world
+    match: "Preparing spawn area: {percent}%"

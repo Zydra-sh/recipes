@@ -1,0 +1,43 @@
+zydra-recipe: 2
+id: komga
+name: Komga comics
+summary: A library and reader for your comics, manga and ebooks, in any browser.
+category: media
+tags: [comics, ebooks, reader, media]
+description: "[Komga](https://komga.org) organizes and serves comics, manga and ebooks in CBZ, CBR, PDF and EPUB."
+notes:
+  - Sign in as `admin@zydra.local` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/komga/credentials`.
+  - The Comics library reads `~/Comics` and rescans every 6 hours. After adding files, pick Scan library files in the library menu to see them now.
+  - Publish port 25600 in Ports (Alt+I) to read on your tablet.
+docs: https://komga.org/docs/introduction
+features: [self-hosted]
+audience: {gamers: 30, developers: 15, creatives: 45}
+popularity: 30
+needs:
+  plan: any
+tools: [nix, curl, jq, sqlite]
+setup:
+  - nix build --no-link nixpkgs#komga
+  - mkdir -p ~/apps/komga ~/Comics
+login:
+  user: admin@zydra.local
+  create:
+    - >-
+      if curl -sf http://127.0.0.1:25600/api/v1/claim | jq -e .isClaimed >/dev/null;
+      then HASH=$(printf %s "$ZYDRA_LOGIN_PASSWORD" | nix shell nixpkgs#apacheHttpd -c htpasswd -niBC 10 x | cut -d: -f2-)
+      && sqlite3 -cmd '.timeout 10000' ~/apps/komga/database.sqlite "update USER set PASSWORD='$HASH' where EMAIL='$ZYDRA_LOGIN_USER'";
+      else curl -sf -o /dev/null -X POST -H "X-Komga-Email: $ZYDRA_LOGIN_USER" -H "X-Komga-Password: $ZYDRA_LOGIN_PASSWORD" http://127.0.0.1:25600/api/v1/claim;
+      fi
+    - curl -sf -o /dev/null -u "$ZYDRA_LOGIN_USER:$ZYDRA_LOGIN_PASSWORD" http://127.0.0.1:25600/api/v2/users/me
+    - >-
+      curl -sf -u "$ZYDRA_LOGIN_USER:$ZYDRA_LOGIN_PASSWORD" http://127.0.0.1:25600/api/v1/libraries | jq -e --arg r "$HOME/Comics" 'any(.[]; .root == $r)' >/dev/null
+      || jq -nc --arg r "$HOME/Comics" '{name: "Comics", root: $r}' | curl -sf -o /dev/null -u "$ZYDRA_LOGIN_USER:$ZYDRA_LOGIN_PASSWORD" -H 'Content-Type: application/json' --data-binary @- http://127.0.0.1:25600/api/v1/libraries
+services:
+  - name: komga
+    run: SERVER_ADDRESS=127.0.0.1 SERVER_PORT=25600 KOMGA_CONFIGDIR="$HOME/apps/komga" exec nix shell nixpkgs#komga -c komga
+    awake: false
+open:
+  - website: http://127.0.0.1:25600/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:25600/
+  timeout: 3m

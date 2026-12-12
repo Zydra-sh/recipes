@@ -1,0 +1,33 @@
+zydra-recipe: 1
+id: thelounge
+name: The Lounge IRC
+summary: An always-connected IRC client in your browser that keeps history.
+category: chat-bots
+tags: [irc, chat, always-on]
+description: An IRC client that stays connected while you are away and keeps the history, in your browser and on your phone.
+notes:
+  - "Sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/thelounge/credentials`."
+  - Publish port 9000 in Ports (Alt+I) to chat from anywhere.
+docs: https://thelounge.chat/docs
+features: [always-on, self-hosted]
+audience: {gamers: 10, developers: 65, creatives: 15}
+popularity: 35
+needs:
+  plan: any
+tools: [nix, curl]
+login:
+  user: admin
+setup:
+  - nix build --no-link nixpkgs#thelounge
+  - mkdir -p ~/apps/thelounge/users
+  - if [ -f ~/apps/thelounge/users/"$ZYDRA_LOGIN_USER".json ]; then THELOUNGE_HOME="$HOME/apps/thelounge" nix shell nixpkgs#thelounge -c thelounge reset "$ZYDRA_LOGIN_USER" --password "$ZYDRA_LOGIN_PASSWORD"; else THELOUNGE_HOME="$HOME/apps/thelounge" nix shell nixpkgs#thelounge -c thelounge add "$ZYDRA_LOGIN_USER" --password "$ZYDRA_LOGIN_PASSWORD" --save-logs; fi
+  - test -f ~/apps/thelounge/users/"$ZYDRA_LOGIN_USER".json
+services:
+  - name: lounge
+    run: THELOUNGE_HOME="$HOME/apps/thelounge" exec nix shell nixpkgs#thelounge -c thelounge start
+    awake: true
+open:
+  - website: http://127.0.0.1:9000/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:9000/
+  timeout: 2m

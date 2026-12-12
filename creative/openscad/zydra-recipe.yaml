@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: openscad
+version: 2
+name: OpenSCAD
+summary: Make 3D models by writing code, with a live preview.
+category: creative
+tags: [cad, 3d, 3d-printing]
+description: "[OpenSCAD](https://openscad.org) builds 3D models from code, which suits parts for 3D printing. Models are plain text, so coding agents in your desktop can write them too."
+docs: https://openscad.org/documentation.html
+features: [desktop-app]
+audience: {gamers: 5, developers: 60, creatives: 70}
+popularity: 40
+needs:
+  plan: any
+packages: [openscad-unstable]
+open:
+  - app: openscad
+health:
+  run: command -v openscad
+  timeout: 1m

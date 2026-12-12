@@ -1,0 +1,24 @@
+zydra-recipe: 2
+id: kicad
+version: 2
+name: KiCad
+summary: Design circuits and printed circuit boards with KiCad.
+category: coding
+tags: [electronics, pcb, cad]
+description: KiCad 10, the open source electronics suite, for schematics, circuit board layout and 3D board views.
+notes:
+  - A large download, a few GB with its part libraries, so the first launch takes a while.
+docs: https://docs.kicad.org/
+features: [desktop-app]
+audience: {gamers: 5, developers: 60, creatives: 45}
+popularity: 40
+needs:
+  memory-mb: 2048
+  disk-mb: 4096
+  plan: any
+packages: [kicad]
+open:
+  - app: org.kicad.kicad
+health:
+  run: command -v kicad
+  timeout: 1m

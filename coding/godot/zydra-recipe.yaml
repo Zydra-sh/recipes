@@ -1,0 +1,23 @@
+zydra-recipe: 1
+id: godot
+name: Godot engine
+summary: Make 2D and 3D games with the Godot editor, right in your desktop.
+category: coding
+tags: [gamedev, godot, gpu]
+description: The [Godot](https://godotengine.org) 4.7 editor, for making 2D and 3D games in GDScript.
+notes:
+  - It starts with the OpenGL renderer because Zydra's GPU has no Vulkan. Choose the **Compatibility** renderer for new projects.
+docs: https://docs.godotengine.org/en/stable/
+features: [gpu]
+audience: {gamers: 50, developers: 70, creatives: 55}
+popularity: 60
+needs:
+  plan: gpu
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#godot_4
+open:
+  - terminal: exec nix run nixpkgs#godot_4 -- --rendering-driver opengl3
+health:
+  run: nix build --no-link nixpkgs#godot_4
+  timeout: 2m

@@ -1,0 +1,28 @@
+[package]
+name = "zydra-recipe"
+version = "0.1.0"
+edition = "2024"
+description = "Zydra launch recipes: the types (recipes/schema/zydra-recipe-1 and -2), their checks, loading recipes.json and user recipe files, references, inputs, templates and the launch approval."
+publish = false
+
+[lib]
+doctest = false
+
+# Checks a built catalog as the front door and the guest load it: the
+# recipes repository's CI and the host's rolling sync run it after the
+# build step (recipes/SCHEMA.md "Categories and maintainers").
+[[bin]]
+name = "zydra-recipe-check"
+path = "src/bin/zydra-recipe-check.rs"
+
+[dependencies]
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# User recipe files are YAML (Recipe::from_yaml). serde_norway is the
+# maintained fork of serde_yaml 0.9.
+serde_norway = "0.9"
+sha2 = "0.10"
+url = "2"
+# Custom credential names, hosts and slots: what the credentials store takes.
+zydra-creds = { path = "../creds" }

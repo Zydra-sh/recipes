@@ -1,0 +1,22 @@
+zydra-recipe: 2
+id: tic-80
+version: 2
+name: TIC-80
+summary: A fantasy console to play and make tiny retro games, editors included.
+category: games
+tags: [gamedev, retro, creative-coding, games]
+description: "[TIC-80](https://tic80.com) is a fantasy console for tiny retro games, with built-in code, sprite, map and music editors."
+notes:
+  - Type `help` in its console, or `surf` to browse games others made.
+docs: https://github.com/nesbox/TIC-80/wiki
+features: [desktop-app]
+audience: {gamers: 55, developers: 50, creatives: 55}
+popularity: 40
+needs:
+  plan: any
+packages: [tic-80]
+open:
+  - app: tic80
+health:
+  run: command -v tic80
+  timeout: 1m

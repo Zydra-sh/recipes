@@ -1,0 +1,27 @@
+zydra-recipe: 1
+id: claude-code
+name: Claude Code
+summary: Anthropic's coding agent, in a terminal in your desktop.
+category: coding
+tags: [anthropic, terminal]
+description: Claude Code reads your code, edits files and runs commands to finish the task you describe in plain words.
+docs: https://docs.anthropic.com/en/docs/claude-code/overview
+features: [agents, timeline]
+audience: {gamers: 5, developers: 95, creatives: 15}
+popularity: 95
+needs:
+  plan: any
+tools: [claude, jq]
+credentials:
+  # The Claude sign-in from the credentials panel: a Claude plan, no API key.
+  - preset: claude-signin
+    help: https://docs.anthropic.com/en/docs/claude-code/overview
+setup:
+  # Claude Code's first start asks for a text style before anything else;
+  # pick its dark one unless you chose already, so it opens ready.
+  - f=~/.claude.json; [ -s "$f" ] || printf '{}' > "$f"; jq '.theme //= "dark" | .hasCompletedOnboarding //= true' "$f" > "$f.zydra" && cat "$f.zydra" > "$f" && rm "$f.zydra"
+open:
+  - terminal: claude
+health:
+  run: claude --version
+  timeout: 30s

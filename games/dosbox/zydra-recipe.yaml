@@ -1,0 +1,24 @@
+zydra-recipe: 2
+id: dosbox
+name: DOSBox Staging
+summary: Run the DOS games and programs you own, with your folder as drive C.
+category: games
+tags: [games, dos, retro, emulation]
+description: "[DOSBox Staging](https://www.dosbox-staging.org), a modern DOSBox with good defaults for old games."
+notes:
+  - Copy a game's folder into `~/dos` and run its `.exe` from the `C:\>` prompt.
+docs: https://www.dosbox-staging.org/getting-started/
+features: [timeline]
+audience: {gamers: 80, developers: 25, creatives: 15}
+popularity: 40
+needs:
+  plan: any
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#dosbox-staging
+  - mkdir -p ~/dos
+open:
+  - terminal: exec nix shell nixpkgs#dosbox-staging -c dosbox -c "mount c $HOME/dos" -c "c:"
+health:
+  run: nix build --no-link nixpkgs#dosbox-staging
+  timeout: 2m

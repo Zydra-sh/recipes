@@ -1,0 +1,13 @@
+# Exported from Zydra's backend/creds, trimmed to src/wire.rs for the recipe checker.
+[package]
+name = "zydra-creds"
+version = "0.1.0"
+edition = "2024"
+description = "Zydra's credential name, host and preset rules (wire.rs), as the recipe checker uses them."
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }

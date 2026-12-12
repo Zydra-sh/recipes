@@ -1,0 +1,28 @@
+zydra-recipe: 2
+id: sillytavern
+name: SillyTavern
+summary: Chat and role play with AI characters, with a local model or your own API key.
+category: ai
+tags: [ai, chat, roleplay, llm]
+description: A front end for chatting and role play with AI characters, with character cards, lorebooks and group chats.
+notes:
+  - "To keep everything inside your desktop, connect it to the Private chat AI recipe: Chat Completion, Custom, address `http://127.0.0.1:8099/v1`."
+  - Or paste an API key in its connection panel. That key then lives inside your desktop.
+docs: https://docs.sillytavern.app/
+features: [local-ai, self-hosted]
+audience: {gamers: 45, developers: 40, creatives: 50}
+popularity: 50
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#sillytavern
+services:
+  - name: tavern
+    run: exec nix shell nixpkgs#sillytavern -c sillytavern --port 8104 --listen false --browserLaunchEnabled false
+    awake: false
+open:
+  - website: http://127.0.0.1:8104/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8104/
+  timeout: 3m

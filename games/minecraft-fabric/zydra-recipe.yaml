@@ -1,0 +1,39 @@
+zydra-recipe: 2
+id: minecraft-fabric
+name: Modded Minecraft (Fabric)
+summary: A modded Minecraft server with Fabric API, Lithium and FerriteCore. Launching accepts the Minecraft EULA.
+category: games
+tags: [minecraft, game-server, mods, fabric, java]
+description: "[Fabric](https://fabricmc.net) loader 0.20.1 on Minecraft 26.3. Lithium speeds up game logic and FerriteCore cuts memory use. On its first start the Fabric launcher fetches the server itself from Mojang."
+notes:
+  - Launching writes `eula=true`, so launching means you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA).
+  - Add Fabric mods for 26.3 from [Modrinth](https://modrinth.com) to `~/apps/minecraft-fabric/mods`, then press Restart.
+  - Players need the same mods in their client when a mod adds blocks or items.
+  - To let friends in, open Ports (Alt+I), pick port 25567 and press g.
+docs: https://fabricmc.net/wiki/player:tutorials:install_server
+features: [game-server, always-on]
+audience: {gamers: 95, developers: 25, creatives: 10}
+popularity: 70
+needs:
+  plan: any
+  memory-mb: 3072
+  disk-mb: 3072
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#jdk25_headless
+  - mkdir -p ~/apps/minecraft-fabric/mods && cd ~/apps/minecraft-fabric && curl -fsSL --retry 3 -o fabric-server.jar https://meta.fabricmc.net/v2/versions/loader/26.3/0.20.1/1.1.2/server/jar && echo '70446947655b4f8f286aba896aa4c19a255e8ca8a730636ef2a6017ae4415d95  fabric-server.jar' | sha256sum -c -
+  - cd ~/apps/minecraft-fabric/mods && project=P7dR8mSH version=nhe4QKNC; curl -fsSL --retry 3 -o fabric-api-0.169.0+26.3.jar "https://cdn.modrinth.com/data/$project/versions/$version/fabric-api-0.169.0%2B26.3.jar"
+  - cd ~/apps/minecraft-fabric/mods && echo 'de3cf06d71059aeaf57f8e24ef32ca32316ef0d97b499998797807c30d87509868dad221d752658d50f0a4940342cd4dbe11ded3aa7a04b8c9c3c2c2c86b6772  fabric-api-0.169.0+26.3.jar' | sha512sum -c -
+  - cd ~/apps/minecraft-fabric/mods && project=gvQqBUqZ version=Lal8mJGR; curl -fsSL --retry 3 -o lithium-fabric-0.26.4+mc26.3.jar "https://cdn.modrinth.com/data/$project/versions/$version/lithium-fabric-0.26.4%2Bmc26.3.jar"
+  - cd ~/apps/minecraft-fabric/mods && echo '033f85813b0bcafe848a55dd741b9b1a30685dcdf774a922507bf63716b16bfd0fc12856ffc4ca3c76a36f6dc73310a7dfdc4b6dc9e35c21a4482627b1d30b85  lithium-fabric-0.26.4+mc26.3.jar' | sha512sum -c -
+  - cd ~/apps/minecraft-fabric/mods && project=uXXizFIs version=d5ddUdiB; curl -fsSL --retry 3 -o ferritecore-9.0.0-fabric.jar "https://cdn.modrinth.com/data/$project/versions/$version/ferritecore-9.0.0-fabric.jar"
+  - cd ~/apps/minecraft-fabric/mods && echo 'd81fa97e11784c19d42f89c2f433831d007603dd7193cee45fa177e4a6a9c52b384b198586e04a0f7f63cd996fed713322578bde9a8db57e1188854ae5cbe584  ferritecore-9.0.0-fabric.jar' | sha512sum -c -
+  - cd ~/apps/minecraft-fabric && printf 'eula=true\n' > eula.txt && { [ -e server.properties ] || printf 'server-port=25567\nmotd=A modded Minecraft server in Zydra\nview-distance=8\n' > server.properties; }
+services:
+  - name: server
+    run: cd ~/apps/minecraft-fabric && exec nix shell nixpkgs#jdk25_headless -c java -Xms1G -Xmx3G -jar fabric-server.jar nogui
+    awake: true
+    console: true
+health:
+  run: exec 3<>/dev/tcp/127.0.0.1/25567
+  timeout: 8m

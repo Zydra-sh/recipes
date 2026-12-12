@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: shattered-pixel-dungeon
+version: 2
+name: Shattered Pixel Dungeon
+summary: A pixel-art roguelike dungeon crawl in short, replayable runs.
+category: games
+tags: [games, roguelike]
+description: Go down the dungeon, find gear, and lose it all to a rat. Every run is a new dungeon.
+docs: https://shatteredpixel.com/
+features: [desktop-app]
+audience: {gamers: 80, developers: 20, creatives: 10}
+popularity: 35
+needs:
+  plan: any
+packages: [shattered-pixel-dungeon]
+open:
+  - app: shattered-pixel-dungeon
+health:
+  run: command -v shattered-pixel-dungeon
+  timeout: 1m

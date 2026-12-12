@@ -1,0 +1,22 @@
+zydra-recipe: 2
+id: krita
+version: 2
+name: Krita
+summary: Paint and draw with Krita's brushes, layers and animation tools.
+category: creative
+tags: [art, painting, drawing]
+description: Krita 6, the free painting app, for illustration, concept art and comics.
+notes:
+  - Works with a mouse. A drawing tablet works through the web app when your browser passes pen input.
+docs: https://docs.krita.org/
+features: [desktop-app]
+audience: {gamers: 10, developers: 5, creatives: 90}
+popularity: 55
+needs:
+  plan: any
+packages: [krita]
+open:
+  - app: org.kde.krita
+health:
+  run: command -v krita
+  timeout: 1m

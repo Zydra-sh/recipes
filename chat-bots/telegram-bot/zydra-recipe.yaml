@@ -1,0 +1,44 @@
+zydra-recipe: 1
+id: telegram-bot
+name: Telegram bot
+summary: Your own Telegram chat bot, answered by Claude. It chats and searches the web, and cannot touch your files.
+category: chat-bots
+tags: [telegram, always-on, starter, hermes]
+description: A Telegram chat bot run by [Hermes Agent](https://hermes-agent.nousresearch.com) v0.23.6 in a Hermes profile of its own, so it does not mix with the Hermes Agent recipe. It can chat, search the web and remember things.
+notes:
+  - "Make the bot first: message @BotFather in Telegram, send `/newbot` and copy the token it gives you."
+  - After launch, send your bot a message. It answers with a pairing code; paste it into the terminal that opens.
+  - Change the bot's personality in `~/.hermes/profiles/telegrambot/SOUL.md`.
+docs: https://hermes-agent.nousresearch.com/docs/user-guide/messaging/telegram
+features: [agents, always-on]
+audience: {gamers: 10, developers: 70, creatives: 25}
+popularity: 60
+needs:
+  plan: any
+tools: [hermes, jq]
+credentials:
+  - preset: anthropic
+    help: https://console.anthropic.com/settings/keys
+  - name: Telegram bot token
+    secret: in-desktop
+    env: TELEGRAM_BOT_TOKEN
+    help: https://core.telegram.org/bots#how-do-i-create-a-bot
+setup:
+  - hermes profile show telegrambot >/dev/null 2>&1 || hermes profile create telegrambot --no-alias
+  # Hermes runs one gateway for all profiles unless a profile asks for its
+  # own; this one does, so it keeps running when other Hermes bots stop.
+  - hermes -p telegrambot config set --force gateway.standalone true
+  - hermes -p telegrambot config set model.provider anthropic
+  - hermes -p telegrambot config set model.default claude-sonnet-5
+  - hermes -p telegrambot tools disable --platform telegram terminal file code_execution browser computer_use delegation cronjob
+services:
+  - name: gateway
+    run: hermes -p telegrambot gateway run --replace --external-supervisor
+    awake: true
+open:
+  - terminal: printf 'Pairing code from your bot (paste it, then press Enter) '; read -r code && hermes -p telegrambot pairing approve telegram "$code"
+health:
+  # The gateway writes its state to this file; wait until Telegram accepts
+  # the bot.
+  run: for i in $(seq 40); do jq -e '.gateway_state == "running" and .platforms.telegram.state == "connected"' ~/.hermes/profiles/telegrambot/gateway_state.json >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1
+  timeout: 2m

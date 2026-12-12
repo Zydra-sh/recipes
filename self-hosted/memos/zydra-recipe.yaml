@@ -1,0 +1,36 @@
+zydra-recipe: 1
+id: memos
+name: Memos
+summary: A private timeline for quick notes, ideas and links, in your browser.
+category: self-hosted
+tags: [notes, journal]
+description: "[Memos](https://www.usememos.com) is a small open-source notes app. Short posts land in one feed you can search and tag."
+notes:
+  - Sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/memos/credentials`.
+  - Sign-ups are off, so only you have an account. Settings can turn them back on.
+  - To jot from your phone, publish port 5230 in Ports (Alt+I).
+docs: https://www.usememos.com/docs
+features: [self-hosted]
+audience: {gamers: 5, developers: 55, creatives: 40}
+popularity: 45
+needs:
+  plan: any
+tools: [nix, curl, jq, sqlite]
+login:
+  user: admin
+  create:
+    - jq -n '{username:$ENV.ZYDRA_LOGIN_USER,password:$ENV.ZYDRA_LOGIN_PASSWORD}' | curl -s -o /dev/null -H 'Content-Type:application/json' -d @- http://127.0.0.1:5230/api/v1/users
+    - set -o pipefail; U=http://127.0.0.1:5230/api/v1; S=$U/instance/settings/GENERAL; J=Content-Type:application/json; T=$(jq -n '{passwordCredentials:{username:$ENV.ZYDRA_LOGIN_USER,password:$ENV.ZYDRA_LOGIN_PASSWORD}}' | curl -sf -H $J -d @- $U/auth/signin | jq -er .accessToken) && A="Authorization:Bearer $T" && curl -sf -H "$A" $S | jq '.generalSetting.disallowUserRegistration = true' | curl -sf -o /dev/null -X PATCH -H "$A" -H $J -d @- $S
+setup:
+  - nix build --no-link nixpkgs#memos nixpkgs#mkpasswd
+  - mkdir -p ~/apps/memos
+  - if [ -s ~/apps/memos/memos_prod.db ]; then H=$(printf '%s\n' "$ZYDRA_LOGIN_PASSWORD" | nix shell nixpkgs#mkpasswd -c mkpasswd -m bcrypt -R 10 -s) && sqlite3 ~/apps/memos/memos_prod.db "UPDATE user SET password_hash='$H', role='ADMIN', row_status='NORMAL' WHERE username='$ZYDRA_LOGIN_USER'; INSERT INTO user (username, role, password_hash) SELECT '$ZYDRA_LOGIN_USER', 'ADMIN', '$H' WHERE changes() = 0;"; fi
+services:
+  - name: memos
+    run: exec nix shell nixpkgs#memos -c memos --addr 127.0.0.1 --port 5230 --data "$HOME/apps/memos"
+    awake: false
+open:
+  - website: http://127.0.0.1:5230/auth
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:5230/
+  timeout: 2m

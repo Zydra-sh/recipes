@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: freecad
+version: 2
+name: FreeCAD
+summary: Design real-world parts and objects in 3D with FreeCAD.
+category: creative
+tags: [cad, 3d, 3d-printing, gpu]
+description: "[FreeCAD](https://www.freecad.org) 1.1, open source parametric CAD for parts to 3D print, furniture and machines. Change a number later and the model rebuilds to match."
+docs: https://wiki.freecad.org/Getting_started
+features: [gpu, desktop-app]
+audience: {gamers: 10, developers: 45, creatives: 70}
+popularity: 50
+needs:
+  plan: gpu
+packages: [freecad]
+open:
+  - app: org.freecad.FreeCAD
+health:
+  run: command -v freecad
+  timeout: 1m

@@ -1,0 +1,74 @@
+zydra-recipe: 1
+id: forgejo
+name: Forgejo Git forge
+summary: Your own GitHub-style home for code, with issues and pull requests.
+category: coding
+tags: [git, forge, code]
+description: "[Forgejo](https://forgejo.org), the community fork of Gitea: repositories, issues, pull requests and wikis in one small program, with SQLite as the database."
+notes:
+  - Sign in as `zydra` with the password Zydra shows once after launch. It is kept in `~/.config/zydra/recipes/forgejo/credentials`.
+  - Sign-up is off; add people under Site administration, User accounts.
+  - Publish port 3003 in Ports (Alt+I) to push and pull from anywhere. Clone links follow it, since Forgejo restarts with the published address a few seconds after you publish.
+  - SSH is off, so clone and push over HTTPS. Unpublished, clone links show `127.0.0.1:3003`.
+docs: https://forgejo.org/docs/latest/
+features: [hosting, self-hosted]
+audience: {gamers: 5, developers: 85, creatives: 15}
+popularity: 55
+needs:
+  plan: any
+tools: [nix, curl, jq]
+login:
+  user: zydra
+  create:
+    - F="$(nix build --no-link --print-out-paths nixpkgs#forgejo)/bin/forgejo" && A=(--work-path "$HOME/apps/forgejo" --config "$HOME/apps/forgejo/custom/conf/app.ini") && { "$F" admin user create "${A[@]}" --admin --username "$ZYDRA_LOGIN_USER" --password "$ZYDRA_LOGIN_PASSWORD" --email "$ZYDRA_LOGIN_USER@forgejo.localhost" --must-change-password=false || "$F" admin user change-password "${A[@]}" --username "$ZYDRA_LOGIN_USER" --password "$ZYDRA_LOGIN_PASSWORD" --must-change-password=false; }
+setup:
+  - nix build --no-link nixpkgs#forgejo
+  - mkdir -p ~/apps/forgejo/custom/conf && cd ~/apps/forgejo/custom/conf && { grep -qs '^INSTALL_LOCK *= *true' app.ini || (umask 077 && printf 'APP_NAME = Forgejo\nRUN_USER = %s\nWORK_PATH = %s\nRUN_MODE = prod\n[server]\nHTTP_ADDR = 127.0.0.1\nHTTP_PORT = 3003\nDOMAIN = 127.0.0.1\nROOT_URL = http://127.0.0.1:3003/\nDISABLE_SSH = true\nOFFLINE_MODE = true\n[database]\nDB_TYPE = sqlite3\n' "$(id -un)" "$HOME/apps/forgejo" > app.ini.new); }
+  - cd ~/apps/forgejo/custom/conf && { grep -qs '^INSTALL_LOCK *= *true' app.ini || printf '[service]\nDISABLE_REGISTRATION = true\n[mailer]\nENABLED = false\n[log]\nMODE = console\nLEVEL = info\n[cron.update_checker]\nENABLED = false\n' >> app.ini.new; }
+  - cd ~/apps/forgejo/custom/conf && { grep -qs '^INSTALL_LOCK *= *true' app.ini || { F="$(nix build --no-link --print-out-paths nixpkgs#forgejo)/bin/forgejo" && g() { local v; v="$("$F" generate secret "$1")" && printf '%s = %s\n' "$1" "$v"; } && { printf '[oauth2]\n' && g JWT_SECRET && printf '[security]\n' && g SECRET_KEY && g INTERNAL_TOKEN && printf 'INSTALL_LOCK = true\n'; } >> app.ini.new && mv app.ini.new app.ini; }; }
+  # Session cookies without Secure: the desktop's window opens http://127.0.0.1:3003, where WebKit drops Secure cookies, and Forgejo marks them Secure once ROOT_URL is https (signing in there did nothing after publishing). zydra.page is HSTS-preloaded (.page), so browsers never send them over plain http. File sessions survive the restart a publish causes.
+  - cd ~/apps/forgejo/custom/conf && { grep -q '^COOKIE_SECURE' app.ini || { grep -q '^\[session\]' app.ini && sed -i 's/^\[session\]$/[session]\nCOOKIE_SECURE = false/' app.ini || printf '[session]\nPROVIDER = file\nCOOKIE_SECURE = false\n' >> app.ini; }; }
+  # The service's script: ROOT_URL follows the address port 3003 is published at, which zydra-guest keeps in ~/.config/zydra/published-ports.json; else 127.0.0.1. Rewritten every launch.
+  - >-
+    printf '%s\n' '# Zydra: Forgejo with ROOT_URL at the address port 3003 is published at, else 127.0.0.1, restarted when that changes.'
+    'c=$HOME/apps/forgejo/custom/conf/app.ini'
+    'want() { u=$(jq -r "first(.ports[] | select(.port == 3003) | .url) // empty" ~/.config/zydra/published-ports.json 2>/dev/null); echo "${u:-http://127.0.0.1:3003}/"; }'
+    'stop() { kill $p 2>/dev/null; wait $p; exit 0; }; trap stop TERM INT' > ~/apps/forgejo/zydra-run.sh
+  - >-
+    printf '%s\n' 'while :; do r=$(want); h=${r#*://}; h=${h%%[:/]*}'
+    'sed -i "s|^ROOT_URL *=.*|ROOT_URL = $r|; s|^DOMAIN *=.*|DOMAIN = $h|" "$c"'
+    'forgejo web --work-path "$HOME/apps/forgejo" --config "$c" & p=$!'
+    'while kill -0 $p 2>/dev/null && [ "$(want)" = "$r" ]; do sleep 2; done'
+    'kill -0 $p 2>/dev/null || { wait $p; exit; }; kill $p; wait $p; done' >> ~/apps/forgejo/zydra-run.sh
+  # The repo page's clone box: Forgejo's page script rewrites its link to the address the page was opened at
+  # (templates/repo/clone_script.tmpl, toOriginUrl), so the desktop's window at 127.0.0.1 showed a 127.0.0.1 clone
+  # link even once port 3003 was published. custom/footer runs after it and puts ROOT_URL's link back. Rewritten
+  # every launch unless the user has a footer of their own.
+  - >-
+    printf '%s\n' '<script>' '// Zydra: the clone box shows the link Forgejo rendered (ROOT_URL, the zydra.page address once port 3003 is published).'
+    '(() => {' '  const keep = () => {' '    const btn = document.getElementById("repo-clone-https");'
+    '    const link = btn && btn.classList.contains("primary") && btn.getAttribute("data-link");' '    if (!link) return;' > ~/apps/forgejo/zydra-footer.tmpl
+  - >-
+    printf '%s\n' '    btn.textContent = link.split(":")[0].toUpperCase();'
+    '    for (const el of document.getElementsByClassName("js-clone-url")) el[el.nodeName === "INPUT" ? "value" : "textContent"] = link;'
+    '    for (const el of document.getElementsByClassName("js-clone-url-editor")) el.href = el.getAttribute("data-href-template").replace("{url}", encodeURIComponent(link));'
+    '  };' >> ~/apps/forgejo/zydra-footer.tmpl
+  - >-
+    printf '%s\n' '  const update = window.updateCloneStates;' '  if (typeof update === "function") window.updateCloneStates = () => { update(); keep(); };'
+    '  keep();' '})();' '</script>' >> ~/apps/forgejo/zydra-footer.tmpl && f=~/apps/forgejo/custom/templates/custom/footer.tmpl && mkdir -p "${f%/*}" && { [ ! -e "$f" ] || grep -q '^// Zydra:' "$f"; } && mv ~/apps/forgejo/zydra-footer.tmpl "$f" || rm -f ~/apps/forgejo/zydra-footer.tmpl
+  # Once ROOT_URL is the zydra.page address, Forgejo's sign-in page (checkAppUrl) put a red "configured to be served
+  # on ..." warning over the desktop window's sign-in form. custom/header runs before Forgejo's script reads
+  # window.config, and tells it the window's own 127.0.0.1 address is fine. Same rewrite rule as the footer.
+  - >-
+    f=~/apps/forgejo/custom/templates/custom/header.tmpl && mkdir -p "${f%/*}" && { [ ! -e "$f" ] || grep -q '^// Zydra:' "$f"; } && printf '%s\n' '<script>'
+    '// Zydra: the desktop window at 127.0.0.1 is a right address too, so the sign-in page warns about no ROOT_URL mismatch there.'
+    'if (window.config && /^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.config.appUrl = location.origin + "/";' '</script>' > "$f" || true
+services:
+  - name: forgejo
+    run: exec nix shell nixpkgs#forgejo -c bash "$HOME/apps/forgejo/zydra-run.sh"
+    awake: false
+open:
+  - website: http://127.0.0.1:3003/user/login
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:3003/user/login
+  timeout: 2m

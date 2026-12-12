@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: gimp
+version: 2
+name: GIMP
+summary: Edit photos and images with layers, masks and filters.
+category: creative
+tags: [art, photo, image]
+description: GIMP 3.2, the long-running free alternative to Photoshop, for retouching photos and making graphics.
+docs: https://docs.gimp.org/
+features: [desktop-app]
+audience: {gamers: 5, developers: 10, creatives: 85}
+popularity: 55
+needs:
+  plan: any
+packages: [gimp]
+open:
+  - app: gimp
+health:
+  run: command -v gimp
+  timeout: 1m

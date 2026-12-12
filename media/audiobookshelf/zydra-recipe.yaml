@@ -1,0 +1,36 @@
+zydra-recipe: 2
+id: audiobookshelf
+name: Audiobookshelf
+summary: Your audiobooks and podcasts on every device, with your place kept.
+category: media
+tags: [audiobooks, podcasts, media]
+description: "[Audiobookshelf](https://www.audiobookshelf.org) plays your audiobooks and podcasts in a browser or its phone apps and remembers where you stopped. It can also download new podcast episodes for you."
+notes:
+  - You sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/audiobookshelf/credentials`.
+  - The Audiobooks library reads `~/Audiobooks`. Put a book in its own folder there and it shows up after a scan.
+  - For the phone apps, publish port 13378 in Ports (Alt+I).
+docs: https://www.audiobookshelf.org/docs
+features: [self-hosted]
+audience: {gamers: 10, developers: 35, creatives: 35}
+popularity: 50
+needs:
+  plan: any
+tools: [nix, curl, jq, nodejs, sqlite]
+setup:
+  - nix build --no-link nixpkgs#audiobookshelf
+  - mkdir -p ~/apps/audiobookshelf/config ~/apps/audiobookshelf/metadata ~/Audiobooks
+  - 'db="$HOME/apps/audiobookshelf/config/absdatabase.sqlite"; [ ! -f "$db" ] || { abs=$(nix build --no-link --print-out-paths nixpkgs#audiobookshelf) && hash=$(node -e ''require(process.argv[1]).hash(process.env.ZYDRA_LOGIN_PASSWORD, 8, (e, h) => { if (e) process.exit(1); console.log(h) })'' "$abs/opt/server/libs/bcryptjs") && sqlite3 "$db" "UPDATE users SET username = ''$ZYDRA_LOGIN_USER'', pash = ''$hash'', isActive = 1 WHERE type = ''root''"; }'
+login:
+  user: admin
+  create:
+    - 'curl -sf http://127.0.0.1:13378/status | jq -e .isInit >/dev/null || curl -sf -o /dev/null -H "Content-Type: application/json" -d "{\"newRoot\":{\"username\":\"$ZYDRA_LOGIN_USER\",\"password\":\"$ZYDRA_LOGIN_PASSWORD\"}}" http://127.0.0.1:13378/init'
+    - 'u=http://127.0.0.1:13378; l=$u/api/libraries; j="Content-Type: application/json"; t=$(curl -sf -H "$j" -d "{\"username\":\"$ZYDRA_LOGIN_USER\",\"password\":\"$ZYDRA_LOGIN_PASSWORD\"}" $u/login | jq -er .user.accessToken) && a="Authorization: Bearer $t" && { curl -sf -H "$a" $l | jq -e ".libraries[0]" >/dev/null || curl -sf -o /dev/null -H "$a" -H "$j" -d "{\"name\":\"Audiobooks\",\"folders\":[{\"fullPath\":\"$HOME/Audiobooks\"}],\"mediaType\":\"book\",\"icon\":\"audiobookshelf\"}" $l; }'
+services:
+  - name: server
+    run: cd ~/apps/audiobookshelf && exec nix shell nixpkgs#audiobookshelf -c audiobookshelf --host 127.0.0.1 --port 13378 --config "$HOME/apps/audiobookshelf/config" --metadata "$HOME/apps/audiobookshelf/metadata"
+    awake: false
+open:
+  - website: http://127.0.0.1:13378/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:13378/healthcheck
+  timeout: 2m

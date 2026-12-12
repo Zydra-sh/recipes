@@ -1,0 +1,30 @@
+zydra-recipe: 1
+id: ntfy
+name: ntfy notifications
+summary: Send push notifications to your phone from scripts and agents in your desktop.
+category: automation
+tags: [notifications, phone, alerts]
+description: "[ntfy](https://ntfy.sh) turns a plain HTTP request into a push notification on your phone. Handy when a long build or an agent finishes while you are away."
+notes:
+  - Send one with `curl -d done http://127.0.0.1:2586/mytopic`.
+  - To get them on your phone, publish port 2586 in Ports (Alt+I) and subscribe to the topic in the ntfy app at that address.
+  - Pick a topic name nobody can guess.
+docs: https://docs.ntfy.sh/
+features: [self-hosted]
+audience: {gamers: 5, developers: 80, creatives: 10}
+popularity: 50
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#ntfy-sh
+  - mkdir -p ~/apps/ntfy
+services:
+  - name: ntfy
+    run: exec nix shell nixpkgs#ntfy-sh -c ntfy serve --listen-http 127.0.0.1:2586 --cache-file "$HOME/apps/ntfy/cache.db"
+    awake: false
+open:
+  - website: http://127.0.0.1:2586/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:2586/v1/health
+  timeout: 2m

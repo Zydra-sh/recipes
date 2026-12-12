@@ -1,0 +1,28 @@
+zydra-recipe: 1
+id: node-red
+name: Node-RED
+summary: Automate things by wiring boxes together in your browser.
+category: automation
+tags: [automation, flows, low-code]
+description: "[Node-RED](https://nodered.org) wires web services, bots and timers together as boxes you drag around, with hundreds of add-on nodes."
+notes:
+  - Node-RED has no login by default, so publish port 1880 only as private.
+docs: https://nodered.org/docs/user-guide/
+features: [always-on, self-hosted]
+audience: {gamers: 10, developers: 75, creatives: 25}
+popularity: 45
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#node-red
+  - mkdir -p ~/apps/node-red
+services:
+  - name: node-red
+    run: exec nix shell nixpkgs#node-red -c node-red --userDir "$HOME/apps/node-red" --port 1880
+    awake: true
+open:
+  - website: http://127.0.0.1:1880/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:1880/
+  timeout: 2m

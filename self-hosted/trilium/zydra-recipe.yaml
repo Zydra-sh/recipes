@@ -1,0 +1,38 @@
+zydra-recipe: 1
+id: trilium
+name: Trilium Notes
+summary: A notebook for large personal knowledge bases, in your browser.
+category: self-hosted
+tags: [notes, knowledge-base, wiki]
+description: Trilium Notes keeps big personal knowledge bases as a tree of notes, with links, attributes and scripting.
+notes:
+  - Trilium opens on its sign-in page. The password is the one Zydra shows once after launch, kept in `~/.config/zydra/recipes/trilium/credentials`.
+  - Trilium has no user names; sign in with the password alone.
+  - Setting Trilium up again after a remove gives it a new password, and notes protected under the old password stay locked.
+  - Publish port 8091 in Ports (Alt+I) as private, and the Trilium desktop app can sync to it.
+docs: https://docs.triliumnotes.org/
+features: [self-hosted]
+audience: {gamers: 5, developers: 55, creatives: 40}
+popularity: 40
+needs:
+  plan: any
+tools: [nix, curl, jq, sqlite]
+setup:
+  - nix build --no-link nixpkgs#trilium-server
+  - mkdir -p ~/apps/trilium
+  - "[ ! -f ~/apps/trilium/document.db ] || sqlite3 ~/apps/trilium/document.db \"UPDATE options SET value = '' WHERE name IN ('passwordVerificationHash', 'passwordVerificationSalt', 'passwordDerivedKeySalt', 'encryptedDataKey')\""
+login:
+  user: trilium
+  create:
+    - curl -sf http://127.0.0.1:8091/api/setup/status | jq -e .isInitialized >/dev/null || curl -sf -o /dev/null -X POST http://127.0.0.1:8091/api/setup/new-document
+    - curl -sf -o /dev/null --data-urlencode "password1=$ZYDRA_LOGIN_PASSWORD" --data-urlencode "password2=$ZYDRA_LOGIN_PASSWORD" http://127.0.0.1:8091/set-password
+    - curl -sf -o /dev/null --data-urlencode "password=$ZYDRA_LOGIN_PASSWORD" http://127.0.0.1:8091/login
+services:
+  - name: trilium
+    run: TRILIUM_DATA_DIR="$HOME/apps/trilium" TRILIUM_HOST=127.0.0.1 TRILIUM_PORT=8091 exec nix shell nixpkgs#trilium-server -c trilium-server
+    awake: false
+open:
+  - website: http://127.0.0.1:8091/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8091/
+  timeout: 2m

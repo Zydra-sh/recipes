@@ -1,0 +1,28 @@
+zydra-recipe: 1
+id: marimo
+name: marimo notebooks
+summary: Reactive Python notebooks saved as plain Python files.
+category: coding
+tags: [python, notebooks, data]
+description: "[marimo](https://marimo.io) notebooks for Python, kept as plain `.py` files in `~/notebooks`. Change a cell and every cell that uses it runs again."
+notes:
+  - It asks for no token, so publish port 2718 only as private.
+docs: https://docs.marimo.io/
+features: [self-hosted]
+audience: {gamers: 5, developers: 75, creatives: 20}
+popularity: 40
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#marimo
+  - mkdir -p ~/notebooks
+services:
+  - name: marimo
+    run: cd ~/notebooks && exec nix shell nixpkgs#marimo -c marimo edit --headless --host 127.0.0.1 --port 2718 --no-token
+    awake: false
+open:
+  - website: http://127.0.0.1:2718/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:2718/
+  timeout: 2m

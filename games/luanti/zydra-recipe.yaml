@@ -1,0 +1,23 @@
+zydra-recipe: 2
+id: luanti
+version: 2
+name: Luanti
+summary: Build and explore blocky worlds in Luanti, with free games to install in one click.
+category: games
+tags: [games, voxel, minetest, gpu]
+description: "[Luanti](https://www.luanti.org), formerly Minetest, a free voxel game engine."
+notes:
+  - It starts with no game. Press **Content**, then **Browse online content**, and install one, such as Mineclonia or VoxeLibre.
+  - Worlds live in `~/.minetest`.
+docs: https://docs.luanti.org/
+features: [gpu, desktop-app]
+audience: {gamers: 75, developers: 25, creatives: 40}
+popularity: 45
+needs:
+  plan: gpu
+packages: [luanti]
+open:
+  - app: org.luanti.luanti
+health:
+  run: command -v luanti
+  timeout: 1m

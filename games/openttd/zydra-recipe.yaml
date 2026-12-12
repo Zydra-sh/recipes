@@ -1,0 +1,22 @@
+zydra-recipe: 2
+id: openttd
+version: 2
+name: OpenTTD
+summary: Build a transport empire of trains, roads, ships and planes.
+category: games
+tags: [games, strategy, openttd]
+description: "[OpenTTD](https://www.openttd.org) is the free, open-source game based on Transport Tycoon Deluxe. Connect towns and industries and watch the world grow."
+notes:
+  - To play with friends, launch the OpenTTD server recipe too.
+docs: https://wiki.openttd.org/en/Manual/
+features: [desktop-app]
+audience: {gamers: 80, developers: 30, creatives: 15}
+popularity: 50
+needs:
+  plan: any
+packages: [openttd]
+open:
+  - app: openttd
+health:
+  run: command -v openttd
+  timeout: 1m

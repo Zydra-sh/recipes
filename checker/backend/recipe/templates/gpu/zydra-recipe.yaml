@@ -1,0 +1,39 @@
+# A start for an app that uses the GPU, with a web page on a port. The
+# service gets the desktop's GPU, writes what the GPU reports to
+# web/gpu.txt and serves the web folder. Swap in your own app: put its
+# Nixpkgs package under packages and its command under run.
+# Only the plan with a GPU can launch it.
+zydra-recipe: 2
+id: gpu
+name: My GPU app
+summary: A service that uses the GPU and shows a web page, ready for your own app.
+version: "1"
+category: ai
+tags: [gpu, starter]
+needs:
+  plan: any
+  gpu: required
+packages: [python3, vulkan-tools]
+data: [web]
+files:
+  - path: web/index.html
+    text: |
+      <!doctype html>
+      <meta charset="utf-8">
+      <title>My GPU app</title>
+      <h1>My GPU app</h1>
+      <p>What the GPU reports: <a href="gpu.txt">gpu.txt</a></p>
+ports:
+  - name: ui
+    port: 7860
+services:
+  - name: app
+    run: vulkaninfo --summary > gpu.txt 2>&1; exec python3 -m http.server "$PORT_UI" --bind 127.0.0.1
+    awake: false
+    dir: data/web
+    gpu: true
+    health:
+      http: {port: ui, path: /}
+      timeout: 1m
+open:
+  - website: http://127.0.0.1:${PORT_UI}/

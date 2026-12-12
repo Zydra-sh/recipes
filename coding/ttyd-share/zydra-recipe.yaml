@@ -1,0 +1,29 @@
+zydra-recipe: 1
+id: ttyd-share
+name: Share a terminal
+summary: Let others watch one of your terminals live in their browser, read only.
+category: coding
+tags: [terminal, sharing, pairing]
+description: Shows a tmux session called `shared` as a web page, using [ttyd](https://github.com/tsl0922/ttyd). Viewers watch it live but cannot type into it.
+notes:
+  - Work in the terminal that opens. Publish port 7681 in Ports (Alt+I) and send the address to whoever should watch.
+  - Private means only you can open it; public means anyone with the link.
+docs: https://github.com/tsl0922/ttyd
+features: [hosting]
+audience: {gamers: 5, developers: 80, creatives: 15}
+popularity: 40
+needs:
+  plan: any
+tools: [nix, tmux, curl]
+setup:
+  - nix build --no-link nixpkgs#ttyd
+services:
+  - name: ttyd
+    run: exec nix shell nixpkgs#ttyd -c ttyd -i 127.0.0.1 -p 7681 tmux new -A -s shared
+    awake: false
+open:
+  - terminal: exec tmux new -A -s shared
+  - website: http://127.0.0.1:7681/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:7681/
+  timeout: 2m

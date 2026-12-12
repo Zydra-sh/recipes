@@ -1,0 +1,29 @@
+zydra-recipe: 1
+id: homepage
+name: Homepage dashboard
+summary: A start page for all your services and bookmarks, set up in simple files.
+category: self-hosted
+tags: [dashboard, start-page]
+description: "[Homepage](https://gethomepage.dev), a start page with links, search and live widgets for everything you run."
+notes:
+  - Settings are YAML files in `~/apps/homepage` (`services.yaml`, `bookmarks.yaml`, `widgets.yaml`), written with examples on first start. Edit them and the page updates.
+  - Publish port 3002 in Ports (Alt+I) as private to use it as your browser's home page.
+docs: https://gethomepage.dev/configs/
+features: [self-hosted]
+audience: {gamers: 10, developers: 65, creatives: 30}
+popularity: 40
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#homepage-dashboard
+  - mkdir -p ~/apps/homepage
+services:
+  - name: homepage
+    run: HOMEPAGE_CONFIG_DIR="$HOME/apps/homepage" HOSTNAME=127.0.0.1 PORT=3002 HOMEPAGE_ALLOWED_HOSTS='*' exec nix shell nixpkgs#homepage-dashboard -c homepage
+    awake: false
+open:
+  - website: http://127.0.0.1:3002/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:3002/
+  timeout: 2m

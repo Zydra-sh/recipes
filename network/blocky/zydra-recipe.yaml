@@ -1,0 +1,29 @@
+zydra-recipe: 2
+id: blocky
+name: Blocky DNS
+summary: A lightweight ad-blocking DNS over HTTPS server, configured in one file.
+category: network
+tags: [dns, adblock, privacy]
+description: "[Blocky](https://0xerr0r.github.io/blocky/) is a small DNS proxy that blocks ads. It starts with the StevenBlack hosts list and Quad9 as the upstream."
+notes:
+  - The settings file is `~/apps/blocky/config.yml`, written as JSON, which is also YAML. Edit it and press Restart in the Launch panel to change lists.
+  - It answers DNS over HTTPS at `/dns-query` on port 4000. Publish port 4000 in Ports (Alt+I) to use it from your phone or browser.
+docs: https://0xerr0r.github.io/blocky/latest/configuration/
+features: [self-hosted]
+audience: {gamers: 5, developers: 60, creatives: 5}
+popularity: 35
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#blocky
+  - mkdir -p ~/apps/blocky && cd ~/apps/blocky && [ -e config.yml ] || printf '%s\n' '{"upstreams":{"groups":{"default":["https://dns.quad9.net/dns-query"]}},"blocking":{"denylists":{"ads":["https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"]},"clientGroupsBlock":{"default":["ads"]}},"ports":{"dns":"127.0.0.1:5355","http":"127.0.0.1:4000"}}' > config.yml
+services:
+  - name: blocky
+    run: exec nix shell nixpkgs#blocky -c blocky --config "$HOME/apps/blocky/config.yml"
+    awake: false
+open:
+  - website: http://127.0.0.1:4000/api/blocking/status
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:4000/api/blocking/status
+  timeout: 2m

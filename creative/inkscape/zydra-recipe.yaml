@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: inkscape
+version: 2
+name: Inkscape
+summary: Draw logos, icons and diagrams as vector art with Inkscape.
+category: creative
+tags: [art, vector, svg, design]
+description: Inkscape 1.4, a free vector editor in the spirit of Illustrator. It saves SVG, so your drawings go straight onto the web.
+docs: https://inkscape.org/learn/
+features: [desktop-app]
+audience: {gamers: 5, developers: 15, creatives: 80}
+popularity: 45
+needs:
+  plan: any
+packages: [inkscape]
+open:
+  - app: org.inkscape.Inkscape
+health:
+  run: command -v inkscape
+  timeout: 1m

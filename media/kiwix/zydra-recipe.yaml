@@ -1,0 +1,29 @@
+zydra-recipe: 2
+id: kiwix
+name: Offline Wikipedia
+summary: Read Wikipedia and other wikis from files in your desktop, with no tracking.
+category: media
+tags: [wikipedia, offline, reading, kiwix]
+description: "[Kiwix](https://kiwix.org) serves Wikipedia and other wikis offline from `.zim` files in `~/apps/kiwix`. It starts with Wikipedia's 100 most read English articles, with pictures (333 MB)."
+notes:
+  - Get more `.zim` files, like all of Wikipedia, Stack Exchange sites or Project Gutenberg, at [library.kiwix.org](https://library.kiwix.org). Put them in `~/apps/kiwix` and press **Restart**.
+  - Publish port 8095 in Ports (Alt+I) to read from anywhere.
+docs: https://wiki.kiwix.org/wiki/Kiwix-serve
+features: [self-hosted]
+audience: {gamers: 15, developers: 45, creatives: 30}
+popularity: 50
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#kiwix-tools
+  - mkdir -p ~/apps/kiwix && cd ~/apps/kiwix && [ -e wikipedia_en_100_2026-08.zim ] || { curl -fL --retry 3 -o zim.part https://download.kiwix.org/zim/wikipedia/wikipedia_en_100_2026-08.zim && echo '2eb7fd115bfb8644a08a9482f01f52b507428b1b8a30129fead92f7b6715440b  zim.part' | sha256sum -c - && mv zim.part wikipedia_en_100_2026-08.zim; }
+services:
+  - name: kiwix
+    run: exec nix shell nixpkgs#kiwix-tools -c kiwix-serve --address 127.0.0.1 --port 8095 "$HOME"/apps/kiwix/*.zim
+    awake: false
+open:
+  - website: http://127.0.0.1:8095/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8095/
+  timeout: 2m

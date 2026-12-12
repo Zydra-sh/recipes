@@ -1,0 +1,30 @@
+zydra-recipe: 1
+id: ergo-irc
+name: Ergo IRC server
+summary: Your own IRC server for a group chat, with accounts and history built in.
+category: chat-bots
+tags: [irc, chat, server]
+description: "[Ergo](https://ergo.chat) is a modern IRC server with accounts, chat history and always-on nicknames built in, so you need no separate services or bouncer."
+notes:
+  - To let friends in, open Ports (Alt+I), pick port 6697 and press `g` to open it as a game port.
+  - IRC apps connect to the address Zydra shows with TLS on. The certificate is self-made, so accept it once.
+  - Settings are in `~/apps/ergo-irc/ircd.yaml`. Setup turns off translations, which this package does not carry.
+docs: https://github.com/ergochat/ergo/blob/stable/docs/USERGUIDE.md
+features: [always-on, self-hosted]
+audience: {gamers: 10, developers: 65, creatives: 10}
+popularity: 35
+needs:
+  plan: any
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#ergochat
+  - mkdir -p ~/apps/ergo-irc && cd ~/apps/ergo-irc && [ -e ircd.yaml ] || { nix shell nixpkgs#ergochat -c ergo defaultconfig > ircd.yaml && nix shell nixpkgs#ergochat -c ergo mkcerts --conf ircd.yaml --quiet && awk '/^languages:/ {l = 1} l && /enabled:.true/ {sub(/true/, "false"); l = 0} {print}' ircd.yaml > ircd.new && mv ircd.new ircd.yaml; }
+services:
+  - name: ergo
+    run: cd ~/apps/ergo-irc && exec nix shell nixpkgs#ergochat -c ergo run --conf ircd.yaml
+    awake: true
+open:
+  - terminal: tail -n 40 -F ~/.local/state/zydra/recipes/ergo-irc/ergo.log
+health:
+  run: exec 3<>/dev/tcp/127.0.0.1/6667
+  timeout: 2m

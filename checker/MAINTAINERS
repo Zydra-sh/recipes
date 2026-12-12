@@ -1,0 +1,3 @@
+# GitHub logins that may change checker/ and .github/ in a pull request
+# (checker/lint.sh reads this file at the pull request's base). One a line.
+ViSaturn

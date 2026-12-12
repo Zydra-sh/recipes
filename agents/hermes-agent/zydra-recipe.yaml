@@ -1,0 +1,94 @@
+zydra-recipe: 2
+id: hermes-agent
+version: 4
+name: Hermes Agent
+summary: Nous Research's always-on agent, with this desktop to work on. Watch it open pages, read them, click and type.
+category: agents
+tags: [always-on, nous, computer-use, browser]
+description: "[Hermes Agent](https://hermes-agent.nousresearch.com) v0.23.6 by Nous Research. You chat with it in a terminal. It runs commands, remembers what you tell it, keeps scheduled jobs running while you're away, and uses this desktop through Zydra's desktop tools, so you can watch it work."
+notes:
+  - "Try it: ask Hermes to open zydra.sh in the browser and tell you what the page says."
+  - "Runs on your Claude or ChatGPT plan, or on any Anthropic-compatible or OpenAI-compatible key. The launch screen shows a check by each one you already have."
+  - "The Claude plan signs in with Claude Code's own login and the ChatGPT plan with Hermes' own, in this desktop. Keys stay with Zydra and are added at the network edge."
+  - Pages Hermes opens itself need no approval. Before it looks at or types into any other window, Zydra asks you on the desktop.
+  - "On your phone, Hermes' own web chat (sessions, scheduled jobs) opens at the private address Zydra gives port 9120: only your signed-in browsers reach it, then Hermes asks for its password."
+  - Rather chat in Telegram? Launch Hermes Agent on Telegram instead. It is this agent with a Telegram bot added.
+docs: https://hermes-agent.nousresearch.com/docs/
+features: [agents, always-on]
+audience: {gamers: 5, developers: 75, creatives: 20}
+popularity: 55
+needs:
+  plan: any
+tools: [hermes, jq]
+model-signin: [claude-plan, codex-plan, anthropic-compatible, openai-compatible]
+# Hermes' web sign-in (the Webapp below): Zydra makes the password and shows it once.
+login:
+  user: zydra
+  create:
+    - printf '%s\n' "$ZYDRA_LOGIN_PASSWORD" | hermes dashboard password --username "$ZYDRA_LOGIN_USER" --password-stdin
+inputs:
+  - id: model
+    label: Claude model
+    kind: choice
+    default: claude-sonnet-5
+    choices: [claude-sonnet-5, claude-opus-5-5, claude-haiku-4-5]
+    env: HERMES_MODEL
+    help: Used on a Claude plan or an Anthropic-compatible key. /model in Hermes picks any other.
+setup:
+  # Hermes Agent on Telegram runs this same agent, in the same ~/.hermes,
+  # with its own gateway; two gateways would keep replacing each other.
+  - if jq -e .running ~/.local/state/zydra/recipes/hermes-telegram.json >/dev/null 2>&1; then echo "Hermes Agent on Telegram is running, and it is this same agent. Stop it in Launch first, or keep using it." >&2; exit 1; fi
+  # Zydra's desktop tools (open_url, browser_snapshot, screenshot_window,
+  # click, type_text ...): Hermes' own computer_use (cua-driver) and
+  # headless browser cannot see or drive Zydra's windows, so they are off
+  # and Hermes works in windows the user can watch.
+  - hermes config set mcp_servers.zydra.command /run/current-system/sw/bin/zydra-os-mcp
+  - hermes tools disable --platform cli computer_use browser
+  # Hermes hides MCP tools behind a tool search by default, so every desktop
+  # action would start with a search. Zydra's tools stay in view instead.
+  - hermes config set tools.tool_search.enabled off
+  - mkdir -p ~/.hermes/skills/zydra-desktop && cp /etc/zydra/agents/hermes-skill.md ~/.hermes/skills/zydra-desktop/SKILL.md
+  # Hermes' Webapp (its chat, sessions and scheduled jobs in a browser,
+  # laid out for a phone) on the gateway's loopback listener. Zydra
+  # publishes port 9120 privately, so only the owner's signed-in browsers
+  # reach it; webapp.public_url (the gateway service sets it) turns on
+  # Hermes' own sign-in as well, the password `login` made.
+  - hermes config set webapp.enabled true && hermes config set webapp.host 127.0.0.1 && hermes config set webapp.port 9120
+  # The gateway service's script: webapp.public_url follows the address
+  # port 9120 is published at, and the gateway restarts when it changes.
+  # Rewritten every launch.
+  - >-
+    printf '%s\n' '# Zydra: the Hermes gateway, restarted when the address port 9120 is published at changes.'
+    'want() { jq -r "first(.ports[] | select(.port == 9120) | .url) // empty" ~/.config/zydra/published-ports.json 2>/dev/null; }'
+    'stop() { kill $p 2>/dev/null; wait $p; exit 0; }; trap stop TERM INT' > ~/.hermes/zydra-gateway.sh
+  - >-
+    printf '%s\n' 'while :; do u=$(want); hermes config set webapp.public_url "$u" >/dev/null'
+    'hermes gateway run --replace --external-supervisor & p=$!'
+    'while kill -0 $p 2>/dev/null && [ "$(want)" = "$u" ]; do sleep 2; done'
+    'kill -0 $p 2>/dev/null || { wait $p; exit; }; kill $p; wait $p; done' >> ~/.hermes/zydra-gateway.sh
+ports:
+  # Hermes keeps the Webapp on a fixed port in config.yaml.
+  - name: web
+    port: 9120
+    protocol: tcp
+    publish: web
+    fixed: true
+services:
+  # No messaging platform: the gateway runs Hermes' scheduled jobs and
+  # serves the Webapp. Before it starts, hermes-models points Hermes at the
+  # sign-in the launch screen made ready (~/.config/zydra/models.json).
+  # webapp.public_url follows the address port 9120 is published at, which
+  # zydra-guest keeps in ~/.config/zydra/published-ports.json (empty while
+  # unpublished, which keeps the Webapp local-only); the gateway restarts
+  # when it changes, as Hermes reads it at start. Zydra keeps the loop
+  # running and restarts it if it stops; --external-supervisor tells Hermes
+  # to leave restarts to Zydra.
+  - name: gateway
+    run: /etc/zydra/agents/hermes-models; exec bash ~/.hermes/zydra-gateway.sh
+    awake: true
+open:
+  - terminal: "printf '\\n'; /etc/zydra/agents/hermes-models --status; printf '\\n  Hermes can see and use this desktop. Try:\\n  open zydra.sh in the browser and tell me what it says\\n\\n'; exec hermes chat"
+health:
+  # The gateway writes its state to this file.
+  run: for i in $(seq 40); do jq -e '.gateway_state == "running"' ~/.hermes/gateway_state.json >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1
+  timeout: 2m

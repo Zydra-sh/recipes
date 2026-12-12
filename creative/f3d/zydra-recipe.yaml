@@ -1,0 +1,24 @@
+zydra-recipe: 2
+id: f3d
+name: F3D model viewer
+summary: Look at 3D models in glTF, STL, OBJ and more, quickly.
+category: creative
+tags: [3d, viewer]
+description: "[F3D](https://f3d.app) opens glTF, STL, OBJ, FBX, PLY and other 3D files in a window you can turn around, with no project to set up."
+notes:
+  - Put your models in `~/Models`. The terminal that opens asks which file to show.
+docs: https://f3d.app/docs/
+features: [gpu]
+audience: {gamers: 20, developers: 30, creatives: 60}
+popularity: 30
+needs:
+  plan: gpu
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#f3d
+  - mkdir -p ~/Models
+open:
+  - terminal: printf 'A model file to open (in ~/Models) '; read -r f && exec nix run nixpkgs#f3d -- "$HOME/Models/$f"
+health:
+  run: nix build --no-link nixpkgs#f3d
+  timeout: 2m

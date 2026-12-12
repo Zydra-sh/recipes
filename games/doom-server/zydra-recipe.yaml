@@ -1,0 +1,29 @@
+zydra-recipe: 2
+id: doom-server
+name: Doom deathmatch server
+summary: Classic Doom deathmatch with Freedoom, for friends on your tailnet.
+category: games
+tags: [doom, game-server, fps, retro]
+description: "[Zandronum](https://zandronum.com), a multiplayer Doom port, running deathmatch with [Freedoom](https://freedoom.github.io), the free game data that plays like Doom II."
+notes:
+  - Doom talks over UDP and Zydra's Ports panel opens TCP only for now, so friends join through Tailscale.
+  - Share this desktop with them on your tailnet. They connect Zandronum or Doomseeker to its tailnet name, port 10666, with Freedoom 2.
+docs: https://wiki.zandronum.com/Server_Guide
+features: [game-server, always-on]
+audience: {gamers: 85, developers: 25, creatives: 5}
+popularity: 40
+needs:
+  plan: any
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#zandronum-server nixpkgs#freedoom
+  - mkdir -p ~/apps/doom-server
+services:
+  - name: server
+    run: cd ~/apps/doom-server && W=$(nix build --no-link --print-out-paths nixpkgs#freedoom) && exec nix shell nixpkgs#zandronum-server -c zandronum-server -iwad "$W/share/games/doom/freedoom2.wad" -port 10666 +sv_hostname "Doom in Zydra" +deathmatch 1 +map MAP01
+    awake: true
+open:
+  - terminal: tail -n 40 -F ~/.local/state/zydra/recipes/doom-server/server.log
+health:
+  run: ss -Hlun 'sport = :10666' | awk 'END {exit NR == 0}'
+  timeout: 3m

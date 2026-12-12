@@ -1,0 +1,28 @@
+zydra-recipe: 1
+id: languagetool
+name: LanguageTool
+summary: Your own grammar and style checker for 20+ languages; your text stays in the desktop.
+category: self-hosted
+tags: [writing, grammar, privacy]
+description: Your own [LanguageTool](https://languagetool.org) server. The LanguageTool browser extension and many editor plugins can use it in place of the public one.
+notes:
+  - Point the extension or your editor's plugin at `http://127.0.0.1:8010` (Settings, Advanced, Other server).
+  - To use it from your own computer, publish port 8010 in Ports (Alt+I) as private.
+docs: https://dev.languagetool.org/http-server
+features: [self-hosted]
+audience: {gamers: 5, developers: 50, creatives: 55}
+popularity: 35
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#languagetool
+services:
+  - name: languagetool
+    run: exec nix shell nixpkgs#languagetool -c languagetool-http-server --port 8010 --allow-origin '*'
+    awake: false
+open:
+  - website: http://127.0.0.1:8010/v2/languages
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8010/v2/languages
+  timeout: 3m

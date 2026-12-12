@@ -1,0 +1,24 @@
+zydra-recipe: 2
+id: retroarch
+version: 2
+name: RetroArch
+summary: Play the console games you own with RetroArch's emulators.
+category: games
+tags: [games, emulation, retro, gpu]
+description: "[RetroArch](https://www.retroarch.com) is one front end for many game console emulators, which it calls cores."
+notes:
+  - Put ROM files you own in `~/ROMs`, download cores from Online Updater, then pick Load Content. Zydra ships no games.
+docs: https://docs.libretro.com/
+features: [gpu, desktop-app]
+audience: {gamers: 90, developers: 15, creatives: 10}
+popularity: 55
+needs:
+  plan: gpu
+packages: [retroarch]
+setup:
+  - mkdir -p ~/ROMs
+open:
+  - app: com.libretro.RetroArch
+health:
+  run: command -v retroarch
+  timeout: 1m

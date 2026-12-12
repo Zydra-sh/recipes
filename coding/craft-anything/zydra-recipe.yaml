@@ -1,0 +1,55 @@
+zydra-recipe: 2
+id: craft-anything
+version: 1
+name: Craft Anything
+summary: Point it at a website, app or game, and your Claude Code builds your own version of it.
+category: coding
+tags: [claude, reverse-engineering, rust, websites, games, alpha]
+description: "[Craft Anything](https://github.com/storytold/craft-anything) 0.7.0 (MIT or Apache-2.0) studies a website, app or game with real inspection tools, has your own Claude Code build a new project in the stack you ask for, then compares the build with the original and refines it. A pure-Rust desktop app, with a CLI and an MCP server."
+notes:
+  - "Before your first build, sign Claude Code in once: run `claude auth login` in a terminal. Zydra keeps the tokens; Craft Anything only runs your own `claude`."
+  - Try it on `https://example.com`. Studying a site uses the desktop's Chromium, and projects go in `~/Documents/Craft Anything`.
+  - Early alpha. Clean room, the default, works only from what a visitor sees; Deep also reads code and files. Use it on software you may examine.
+  - No telemetry. It goes online to study your target, through Claude Code, and when you click Check for Updates; newer versions come with this recipe.
+docs: https://github.com/storytold/craft-anything#how-it-works
+features: [agents, desktop-app]
+audience: {gamers: 20, developers: 85, creatives: 35}
+popularity: 50
+needs:
+  plan: any
+  memory-mb: 2048
+  disk-mb: 2048
+# The libraries the release opens at run time (Wayland, keyboard maps,
+# Vulkan and EGL loaders) and the one it links (libgcc_s), and patchelf to
+# point the release at them.
+packages: [patchelf, wayland, libxkbcommon, vulkan-loader, libglvnd, libgcc]
+tools: [claude, chromium, nodejs, git, jq]
+credentials:
+  # Craft Anything builds with the claude program; the Claude sign-in from
+  # the credentials panel keeps the tokens on Zydra's servers.
+  - preset: claude-signin
+    help: https://github.com/storytold/craft-anything/blob/v0.7.0/docs/claude-code.md
+downloads:
+  # The project's own release build (its SHA256SUMS.txt lists this hash).
+  - name: craft-anything
+    url: https://github.com/storytold/craft-anything/releases/download/v0.7.0/craft-anything-0.7.0-linux-x86_64.tar.gz
+    sha256: 841e9967166df83413f03642c367716fd3f0f0175d5b3dc8617d5e79502b9df5
+    unpack: tar
+setup:
+  # The release looks for the usual Linux loader (/lib64/ld-linux-x86-64.so.2),
+  # which NixOS lacks. Out-links root the libraries, so a garbage collection
+  # keeps what the patched programs point at.
+  - d="$ZYDRA_FILES"/craft-anything; p=$(readlink -f /etc/zydra/recipe-nixpkgs); rm -f "$d"/.lib*; nix --extra-experimental-features 'nix-command flakes' build --out-link "$d/.lib" "path:$p#wayland" "path:$p#libxkbcommon" "path:$p#vulkan-loader" "path:$p#libglvnd" "path:$p#libgcc"
+  - a="$ZYDRA_FILES"/craft-anything/craft-anything-0.7.0-linux-x86_64/bin; r=$(for l in "$ZYDRA_FILES"/craft-anything/.lib*; do [ -d "$l/lib" ] && printf '%s:' "$(readlink -f "$l")/lib"; done)/run/opengl-driver/lib; i=$(patchelf --print-interpreter "$(command -v patchelf)"); for b in craft-anything craft-anything-cli; do [ "$(patchelf --print-rpath "$a/$b")" = "$r" ] || patchelf --set-interpreter "$i" --set-rpath "$r" "$a/$b" || exit 1; done
+  # Its launcher entry and icons, so it is in the app list after this launch.
+  - a="$ZYDRA_FILES"/craft-anything/craft-anything-0.7.0-linux-x86_64; s=~/.local/share; mkdir -p "$s/applications" "$s/icons/hicolor" && cp -rT "$a/share/icons/hicolor" "$s/icons/hicolor" && sed -e "s|^Exec=craft-anything|Exec=$a/bin/craft-anything|" -e "s|^TryExec=.*|TryExec=$a/bin/craft-anything|" "$a/share/applications/ai.storyteller.craft-anything.desktop" > "$s/applications/ai.storyteller.craft-anything.desktop"
+  # Claude Code's first start asks for a text style before its sign-in;
+  # pick its dark one unless you chose already, as the Claude Code recipe does.
+  - f=~/.claude.json; [ -s "$f" ] || printf '{}' > "$f"; jq '.theme //= "dark" | .hasCompletedOnboarding //= true' "$f" > "$f.zydra" && cat "$f.zydra" > "$f" && rm "$f.zydra"
+cleanup:
+  - rm -f ~/.local/share/applications/ai.storyteller.craft-anything.desktop ~/.local/share/icons/hicolor/*/apps/ai.storyteller.craft-anything.*
+open:
+  - app: ai.storyteller.craft-anything
+health:
+  run: '"$ZYDRA_FILES"/craft-anything/craft-anything-0.7.0-linux-x86_64/bin/craft-anything-cli --version'
+  timeout: 1m

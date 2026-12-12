@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: blockbench
+version: 2
+name: Blockbench
+summary: Make low-poly 3D models and textures, for Minecraft mods or any game.
+category: creative
+tags: [3d, minecraft, modelling, art]
+description: "[Blockbench](https://www.blockbench.net) is the modelling app many Minecraft creators use for blocks, items and mobs. You paint textures straight onto the model and export for Java or Bedrock, or as glTF and OBJ for other engines."
+docs: https://www.blockbench.net/wiki/
+features: [desktop-app]
+audience: {gamers: 45, developers: 25, creatives: 80}
+popularity: 50
+needs:
+  plan: any
+packages: [blockbench]
+open:
+  - app: blockbench
+health:
+  run: command -v blockbench
+  timeout: 1m

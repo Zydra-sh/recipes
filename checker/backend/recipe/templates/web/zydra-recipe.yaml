@@ -1,0 +1,39 @@
+# A web page served from a folder in your desktop by Python's small web
+# server. The first launch writes site/index.html in the recipe's data
+# folder; later launches keep your changes. Edit the files there, then
+# reload the page.
+# After the launch works, Zydra publishes the port as a web page with its
+# own https address.
+zydra-recipe: 2
+id: web
+name: My web page
+summary: A small web page served from a folder in your desktop, with its own https address.
+version: "1"
+category: self-hosted
+tags: [website, publish]
+needs:
+  plan: any
+packages: [python3]
+data: [site]
+files:
+  - path: site/index.html
+    text: |
+      <!doctype html>
+      <meta charset="utf-8">
+      <title>My page</title>
+      <h1>Hello from my Zydra desktop</h1>
+      <p>Change this page in your desktop, then reload.</p>
+ports:
+  - name: web
+    port: 8080
+    publish: web
+services:
+  - name: web
+    run: python3 -m http.server "$PORT_WEB" --bind 127.0.0.1 --directory "$ZYDRA_DATA/site"
+    awake: false
+    dir: data/site
+    health:
+      http: {port: web, path: /}
+      timeout: 30s
+open:
+  - website: http://127.0.0.1:${PORT_WEB}/

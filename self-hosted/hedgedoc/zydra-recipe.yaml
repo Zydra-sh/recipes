@@ -1,0 +1,28 @@
+zydra-recipe: 1
+id: hedgedoc
+name: HedgeDoc
+summary: Write markdown notes together in real time, with slides and diagrams.
+category: self-hosted
+tags: [notes, markdown, collaboration]
+description: "[HedgeDoc](https://hedgedoc.org), an open source shared Markdown editor in the style of HackMD. Notes are kept in `~/apps/hedgedoc`."
+notes:
+  - Anyone with a note's link can edit it while guest editing is on, so keep the port private unless you mean to share.
+docs: https://docs.hedgedoc.org/
+features: [self-hosted]
+audience: {gamers: 5, developers: 60, creatives: 50}
+popularity: 40
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#hedgedoc
+  - mkdir -p ~/apps/hedgedoc/uploads
+services:
+  - name: hedgedoc
+    run: cd ~/apps/hedgedoc && CMD_HOST=127.0.0.1 CMD_PORT=3020 CMD_DB_URL="sqlite://$HOME/apps/hedgedoc/hedgedoc.sqlite" CMD_UPLOADS_PATH="$HOME/apps/hedgedoc/uploads" exec nix shell nixpkgs#hedgedoc -c hedgedoc
+    awake: false
+open:
+  - website: http://127.0.0.1:3020/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:3020/status
+  timeout: 3m

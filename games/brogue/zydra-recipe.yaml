@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: brogue
+version: 2
+name: Brogue
+summary: A focused, beautiful roguelike with twenty-six levels and one amulet to find.
+category: games
+tags: [games, roguelike]
+description: "[Brogue: Community Edition](https://github.com/tmewett/BrogueCE) keeps the dungeon crawl simple: no classes, no experience levels and no grinding. You grow stronger only through the items you find and choose to enchant."
+docs: https://github.com/tmewett/BrogueCE
+features: [desktop-app]
+audience: {gamers: 75, developers: 25, creatives: 15}
+popularity: 25
+needs:
+  plan: any
+packages: [brogue-ce]
+open:
+  - app: brogue-ce
+health:
+  run: command -v brogue-ce
+  timeout: 1m

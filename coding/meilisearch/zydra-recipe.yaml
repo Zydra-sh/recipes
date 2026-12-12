@@ -1,0 +1,28 @@
+zydra-recipe: 1
+id: meilisearch
+name: Meilisearch
+summary: A fast, typo-tolerant search engine for your own apps and data.
+category: coding
+tags: [search, database, api]
+description: "[Meilisearch](https://www.meilisearch.com) for your own apps. Add documents as JSON and search them with typo tolerance, and try queries in its mini dashboard."
+notes:
+  - It runs without a master key, so keep it private.
+docs: https://www.meilisearch.com/docs
+features: [self-hosted]
+audience: {gamers: 5, developers: 80, creatives: 10}
+popularity: 35
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#meilisearch
+  - mkdir -p ~/apps/meilisearch
+services:
+  - name: meili
+    run: cd ~/apps/meilisearch && exec nix shell nixpkgs#meilisearch -c meilisearch --http-addr 127.0.0.1:7700 --db-path "$HOME/apps/meilisearch/data.ms" --no-analytics
+    awake: false
+open:
+  - website: http://127.0.0.1:7700/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:7700/health
+  timeout: 2m

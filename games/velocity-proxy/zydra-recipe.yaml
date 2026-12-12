@@ -1,0 +1,133 @@
+zydra-recipe: 2
+id: velocity-proxy
+version: 1
+name: Minecraft network (Velocity)
+summary: A lobby and a survival world behind one address. Launching accepts the Minecraft EULA.
+category: games
+tags: [minecraft, game-server, proxy, java]
+description: "A small Minecraft network: [Velocity](https://papermc.io/software/velocity) in front of two Paper 26.3 servers, a flat lobby and a survival world. The worlds let in only players Velocity sends them, signed with a secret made at first launch."
+notes:
+  - Launching writes `eula=true`, so launching means you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA).
+  - Players arrive in the lobby and type `/server survival` to go to the survival world, or `/server lobby` to come back.
+  - "Two console windows open: Velocity's (try `glist`) and the survival world's (type `op YourName` to become an operator)."
+docs: https://docs.papermc.io/velocity/
+features: [game-server, always-on]
+audience: {gamers: 85, developers: 35, creatives: 10}
+popularity: 45
+needs:
+  plan: any
+  memory-mb: 4096
+  disk-mb: 4096
+packages: [velocity, papermc]
+inputs:
+  - id: memory
+    label: Memory for each world
+    kind: choice
+    default: 1G
+    choices: [1G, 2G, 3G]
+    env: MC_MEMORY
+  - id: motd
+    label: Server message
+    kind: text
+    default: A Minecraft network in Zydra
+    env: MC_MOTD
+ports:
+  - name: game
+    port: 25577
+    protocol: tcp
+    publish: game
+  - name: lobby
+    port: 30066
+    protocol: tcp
+  - name: survival
+    port: 30067
+    protocol: tcp
+data: [proxy, lobby, survival]
+setup:
+  - mkdir -p "$ZYDRA_DATA/proxy" && cd "$ZYDRA_DATA/proxy" && { test -s forwarding.secret || (umask 077 && od -An -tx1 -N24 /dev/urandom | tr -d ' \n' > forwarding.secret); }
+files:
+  - path: proxy/velocity.toml
+    replace: false
+    text: |
+      config-version = "2.9"
+      bind = "0.0.0.0:${PORT_GAME}"
+      motd = "${MC_MOTD}"
+      show-max-players = 20
+      online-mode = true
+      force-key-authentication = true
+      player-info-forwarding-mode = "modern"
+      forwarding-secret-file = "forwarding.secret"
+      announce-forge = false
+      kick-existing-players = false
+
+      [servers]
+      lobby = "127.0.0.1:${PORT_LOBBY}"
+      survival = "127.0.0.1:${PORT_SURVIVAL}"
+      try = ["lobby", "survival"]
+
+      [forced-hosts]
+  - path: lobby/eula.txt
+    text: "eula=true\n"
+    replace: true
+  - path: lobby/server.properties
+    replace: false
+    text: |
+      server-ip=127.0.0.1
+      server-port=${PORT_LOBBY}
+      online-mode=false
+      motd=Lobby
+      level-type=minecraft\:flat
+      generator-settings={"layers"\:[{"block"\:"minecraft\:bedrock","height"\:1},{"block"\:"minecraft\:dirt","height"\:2},{"block"\:"minecraft\:grass_block","height"\:1}],"biome"\:"minecraft\:plains"}
+      gamemode=adventure
+      difficulty=peaceful
+      spawn-monsters=false
+      view-distance=6
+  - path: lobby/config/paper-global.yml
+    replace: false
+    text: |
+      proxies:
+        velocity:
+          enabled: true
+          online-mode: true
+  - path: survival/eula.txt
+    text: "eula=true\n"
+    replace: true
+  - path: survival/server.properties
+    replace: false
+    text: |
+      server-ip=127.0.0.1
+      server-port=${PORT_SURVIVAL}
+      online-mode=false
+      motd=Survival
+      view-distance=8
+  - path: survival/config/paper-global.yml
+    replace: false
+    text: |
+      proxies:
+        velocity:
+          enabled: true
+          online-mode: true
+services:
+  - name: proxy
+    dir: data/proxy
+    run: exec velocity -Xmx512M
+    awake: true
+    console: true
+    health:
+      tcp: game
+      timeout: 3m
+  - name: lobby
+    dir: data/lobby
+    run: PAPER_VELOCITY_SECRET="$(cat ../proxy/forwarding.secret)" exec minecraft-server -Xms512M "-Xmx$MC_MEMORY"
+    awake: true
+    health:
+      tcp: lobby
+      timeout: 5m
+  - name: survival
+    dir: data/survival
+    run: PAPER_VELOCITY_SECRET="$(cat ../proxy/forwarding.secret)" exec minecraft-server -Xms512M "-Xmx$MC_MEMORY"
+    awake: true
+    console: true
+    health:
+      tcp: survival
+      timeout: 5m

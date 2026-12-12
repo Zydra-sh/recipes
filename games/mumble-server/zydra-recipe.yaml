@@ -1,0 +1,46 @@
+zydra-recipe: 2
+id: mumble-server
+version: 2
+name: Mumble voice server
+summary: Low-latency voice chat for your group, on your own server.
+category: games
+tags: [mumble, voice, game-night]
+description: A [Mumble](https://www.mumble.info) server, the open-source voice chat many gaming groups use. Friends talk through the free Mumble app.
+notes:
+  - Voice goes over TCP, since Zydra opens only TCP ports. Mumble falls back to TCP by itself.
+  - The admin is `SuperUser`. Connect as `SuperUser` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/mumble-server/credentials`.
+  - In Mumble, friends add a server with the address and port Zydra shows.
+docs: https://www.mumble.info/documentation/administration/
+features: [game-server, always-on]
+audience: {gamers: 70, developers: 30, creatives: 15}
+popularity: 40
+needs:
+  plan: any
+  memory-mb: 128
+  disk-mb: 50
+packages: [murmur]
+ports:
+  - name: voice
+    port: 64738
+    protocol: tcp
+    publish: game
+data: [server]
+files:
+  - path: server/mumble-server.ini
+    text: "database=${ZYDRA_DATA}/server/mumble-server.sqlite\nport=${PORT_VOICE}\nlogfile=\nwelcometext=Welcome to a Mumble server in Zydra\n"
+    replace: false
+login:
+  user: SuperUser
+setup:
+  # Sets (or resets) SuperUser's password in the server's database from stdin, so it never shows in a process list.
+  - 'printf ''%s'' "$ZYDRA_LOGIN_PASSWORD" | mumble-server -ini "$ZYDRA_DATA/server/mumble-server.ini" -readsupw'
+services:
+  - name: server
+    dir: data/server
+    run: exec mumble-server -fg -ini "$ZYDRA_DATA/server/mumble-server.ini"
+    awake: true
+    health:
+      tcp: voice
+      timeout: 2m
+open:
+  - terminal: tail -n 60 -F ~/.local/state/zydra/recipes/mumble-server/server.log

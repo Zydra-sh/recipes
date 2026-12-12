@@ -1,0 +1,66 @@
+# A Minecraft Java server (Paper) you and your friends can join. Its world
+# lives in the recipe's data folder and stays when you remove the recipe,
+# unless you choose to delete it. Change the settings in Settings, then
+# restart the recipe.
+# The server starts only after you turn on "I accept the Minecraft EULA".
+# Read it first: https://aka.ms/MinecraftEULA
+zydra-recipe: 2
+id: game
+name: Minecraft server
+summary: A Minecraft Java server with its own world, for you and your friends.
+version: "1"
+category: games
+tags: [minecraft, multiplayer]
+needs:
+  plan: any
+  memory-mb: 2048
+  disk-mb: 2048
+packages: [papermc]
+inputs:
+  - id: motd
+    label: Server name
+    kind: text
+    default: A Zydra Minecraft server
+    env: MOTD
+  - id: players
+    label: Most players at once
+    kind: number
+    default: 8
+    min: 1
+    max: 50
+    env: MAX_PLAYERS
+  - id: mode
+    label: Game mode
+    kind: choice
+    choices: [survival, creative, adventure]
+    env: GAME_MODE
+  - id: eula
+    label: I accept the Minecraft EULA
+    kind: toggle
+    env: EULA
+    help: Read it at https://aka.ms/MinecraftEULA before you turn this on.
+data: [world]
+files:
+  - path: world/server.properties
+    replace: true
+    text: |
+      server-port=${PORT_GAME}
+      motd=${MOTD}
+      max-players=${MAX_PLAYERS}
+      gamemode=${GAME_MODE}
+  - path: world/eula.txt
+    replace: true
+    text: |
+      eula=${EULA}
+ports:
+  - name: game
+    port: 25565
+    publish: game
+services:
+  - name: server
+    run: test "$EULA" = true || { echo "Turn on I accept the Minecraft EULA in Settings first."; exit 1; }; exec minecraft-server -Xms1G -Xmx1G
+    awake: true
+    dir: data/world
+    health:
+      tcp: game
+      timeout: 3m

@@ -1,0 +1,23 @@
+zydra-recipe: 2
+id: blender
+version: 2
+name: Blender
+summary: Model, animate and render in 3D with Blender, on your desktop's GPU.
+category: creative
+tags: [3d, blender, gpu, art]
+description: "[Blender](https://www.blender.org) 5.2, the free 3D suite for modelling, sculpting, animation and rendering (about 400 MB)."
+notes:
+  - The viewport and EEVEE draw on the GPU through OpenGL. Cycles renders on the CPU, because Zydra's GPU has no compute drivers.
+  - Save your work in your home folder. It is kept, and rewound with the desktop's timeline.
+docs: https://docs.blender.org/manual/en/latest/
+features: [gpu, desktop-app]
+audience: {gamers: 10, developers: 15, creatives: 95}
+popularity: 80
+needs:
+  plan: gpu
+packages: [blender]
+open:
+  - app: blender
+health:
+  run: command -v blender
+  timeout: 1m

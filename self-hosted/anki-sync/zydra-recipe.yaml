@@ -1,0 +1,31 @@
+zydra-recipe: 1
+id: anki-sync
+name: Anki sync server
+summary: Sync your Anki flashcards between your devices through your own server.
+category: self-hosted
+tags: [anki, flashcards, sync]
+description: Keep your decks in step between Anki on your computer and AnkiDroid or AnkiMobile, without AnkiWeb. This is the sync server that ships with Anki itself.
+notes:
+  - Sign in as `anki` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/anki-sync/credentials`.
+  - Publish port 27701 in Ports (Alt+I). In Anki's Preferences, Syncing, set the self-hosted sync server to that address and log in with that name and password.
+docs: https://docs.ankiweb.net/sync-server.html
+features: [self-hosted]
+audience: {gamers: 10, developers: 45, creatives: 25}
+popularity: 40
+needs:
+  plan: any
+tools: [nix]
+login:
+  user: anki
+setup:
+  - nix build --no-link nixpkgs#anki-sync-server
+  - mkdir -p ~/apps/anki-sync
+services:
+  - name: sync
+    run: D=~/.config/zydra/recipes/anki-sync; S=$(awk '/^user:/{u=$2} /^password:/{p=$2} END{if(u&&p)print u":"p}' "$D/credentials" 2>/dev/null); [ -n "$S" ] || S=$(sed -n 's/^SYNC_USER1=//p' "$D/secrets.env" 2>/dev/null); [ -n "$S" ] || { echo "no sync login in $D, so remove this recipe and launch it again" >&2; exit 1; }; SYNC_USER1="$S" SYNC_BASE="$HOME/apps/anki-sync" SYNC_HOST=127.0.0.1 SYNC_PORT=27701 exec nix shell nixpkgs#anki-sync-server -c anki-sync-server
+    awake: false
+open:
+  - terminal: tail -n 40 -F ~/.local/state/zydra/recipes/anki-sync/sync.log
+health:
+  run: exec 3<>/dev/tcp/127.0.0.1/27701
+  timeout: 2m

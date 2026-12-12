@@ -1,0 +1,22 @@
+zydra-recipe: 2
+id: mindustry
+version: 2
+name: Mindustry
+summary: Build factories and defend them from waves in this factory tower defence game.
+category: games
+tags: [games, strategy, factory]
+description: "[Mindustry](https://mindustrygame.github.io) is an open-source mix of factory game and tower defence. Lay conveyor lines, feed your turrets and hold off the waves."
+notes:
+  - To play with friends, launch the Mindustry server recipe too and join `127.0.0.1` from here.
+docs: https://mindustrygame.github.io/wiki/
+features: [desktop-app]
+audience: {gamers: 85, developers: 25, creatives: 10}
+popularity: 45
+needs:
+  plan: any
+packages: [mindustry]
+open:
+  - app: Mindustry
+health:
+  run: command -v mindustry
+  timeout: 1m

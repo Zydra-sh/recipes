@@ -1,0 +1,25 @@
+zydra-recipe: 1
+id: t3code
+name: T3 Code
+summary: A simple window for chatting with the Codex coding agent about your projects, no terminal needed.
+category: coding
+tags: [openai, codex, app]
+description: T3 Code 0.1.8 is a window where you chat with Codex about your projects instead of typing in a terminal. It runs the desktop's own Codex.
+docs: https://github.com/pingdotgg/t3code
+features: [agents, desktop-app]
+audience: {gamers: 5, developers: 85, creatives: 15}
+popularity: 60
+needs:
+  plan: any
+tools: [t3code, codex]
+credentials:
+  - preset: openai
+    help: https://platform.openai.com/api-keys
+setup:
+  - printenv OPENAI_API_KEY | codex login --with-api-key
+open:
+  # The desktop's own T3 Code entry, the one in the launcher.
+  - app: zydra-t3code
+health:
+  run: t3 --version && codex login status
+  timeout: 2m

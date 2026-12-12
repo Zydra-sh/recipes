@@ -1,0 +1,62 @@
+zydra-recipe: 2
+id: minecraft-paper
+version: 3
+name: Minecraft server (Paper)
+summary: Your own Minecraft Java server with plugins. With a plan, friends join. Launching accepts the Minecraft EULA.
+category: games
+tags: [minecraft, game-server, plugins, java]
+description: "[Paper](https://papermc.io) 26.3, the Minecraft Java server most plugin servers run, from your desktop's pinned Nix packages."
+notes:
+  - Launching writes `eula=true`, so launching means you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA).
+  - In the console window, type `op YourName` and press Enter to make yourself an operator.
+  - Friends join at the address Zydra shows, like `play.<name>.zydra.page`.
+docs: https://docs.papermc.io/paper/
+features: [game-server, always-on]
+audience: {gamers: 95, developers: 20, creatives: 10}
+popularity: 90
+needs:
+  plan: any
+  memory-mb: 1536
+  disk-mb: 3072
+packages: [papermc]
+inputs:
+  - id: memory
+    label: Server memory
+    kind: choice
+    default: auto
+    choices: [auto, 1G, 2G, 3G, 4G]
+    env: MC_MEMORY
+    help: https://docs.papermc.io/paper/aikars-flags
+  - id: motd
+    label: Server message
+    kind: text
+    default: A Minecraft server in Zydra
+    env: MC_MOTD
+ports:
+  - name: game
+    port: 25565
+    protocol: tcp
+    publish: game
+data: [server]
+files:
+  - path: server/eula.txt
+    text: "eula=true\n"
+    replace: true
+  - path: server/server.properties
+    text: "server-port=${PORT_GAME}\nmotd=${MC_MOTD}\nview-distance=6\n"
+    replace: false
+services:
+  - name: server
+    dir: data/server
+    # auto: half the desktop's memory, 768M to 4G. Under 2 GiB (a demo:
+    # 1.6 GiB, one CPU) a third, at least 512M: at half, Minecraft and one
+    # web page filled the demo's swap and the desktop stopped answering.
+    run: m=$MC_MEMORY; if [ "$m" = auto ]; then t=$(awk '/^MemTotal:/ { print int($2 / 1024) }' /proc/meminfo); if [ "$t" -lt 2048 ]; then k=$((t / 3)); [ "$k" -ge 512 ] || k=512; else k=$((t / 2)); [ "$k" -ge 768 ] || k=768; [ "$k" -le 4096 ] || k=4096; fi; m=${k}M; fi; exec minecraft-server -Xms256M "-Xmx$m"
+    awake: true
+    console: true
+    health:
+      tcp: game
+      timeout: 8m
+progress:
+  - label: world
+    match: "Preparing spawn area: {percent}%"

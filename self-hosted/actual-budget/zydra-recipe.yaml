@@ -1,0 +1,35 @@
+zydra-recipe: 1
+id: actual-budget
+name: Actual Budget
+summary: Fast, private envelope budgeting in your browser, on your own server.
+category: self-hosted
+tags: [budget, finance]
+description: "Envelope budgeting with [Actual](https://actualbudget.org): you give every dollar a job before you spend it. Budgets open fast and stay on your machine, not on a company's server."
+notes:
+  - Sign in with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/actual-budget/credentials`. Actual has no user names, only that password.
+  - After signing in, start a new budget or import one from YNAB or a file.
+  - To budget from your phone, publish port 5006 in Ports (Alt+I) as private.
+docs: https://actualbudget.org/docs/
+features: [self-hosted]
+audience: {gamers: 5, developers: 45, creatives: 15}
+popularity: 50
+needs:
+  plan: any
+tools: [nix, curl, sqlite]
+login:
+  user: actual
+  create:
+    - 'D="$HOME/apps/actual-budget/server-files/account.sqlite"; sqlite3 "$D" "DELETE FROM sessions WHERE auth_method = ''password''; DELETE FROM auth WHERE method = ''password'';"'
+    - 'curl -sf -X POST -H "Content-Type: application/json" -d "{\"password\":\"$ZYDRA_LOGIN_PASSWORD\"}" http://127.0.0.1:5006/account/bootstrap | grep -q "\"status\":\"ok\""'
+setup:
+  - nix build --no-link nixpkgs#actual-server
+  - mkdir -p ~/apps/actual-budget
+services:
+  - name: actual
+    run: ACTUAL_HOSTNAME=127.0.0.1 ACTUAL_PORT=5006 ACTUAL_DATA_DIR="$HOME/apps/actual-budget" exec nix shell nixpkgs#actual-server -c actual-server
+    awake: false
+open:
+  - website: http://127.0.0.1:5006/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:5006/health
+  timeout: 2m

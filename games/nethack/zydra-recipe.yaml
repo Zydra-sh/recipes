@@ -1,0 +1,23 @@
+zydra-recipe: 2
+id: nethack
+name: NetHack
+summary: The legendary dungeon adventure, in a terminal window.
+category: games
+tags: [games, roguelike, terminal]
+description: "[NetHack](https://www.nethack.org), the dungeon adventure people have played since 1987. Death in the game is permanent, but the timeline can rewind the whole desktop to before it."
+notes:
+  - Press `?` in the game for help.
+docs: https://nethackwiki.com/
+features: [timeline]
+audience: {gamers: 60, developers: 40, creatives: 5}
+popularity: 30
+needs:
+  plan: any
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#nethack
+open:
+  - terminal: exec nix run nixpkgs#nethack
+health:
+  run: nix build --no-link nixpkgs#nethack
+  timeout: 2m

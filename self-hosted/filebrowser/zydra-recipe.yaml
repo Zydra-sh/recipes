@@ -1,0 +1,33 @@
+zydra-recipe: 1
+id: filebrowser
+name: File Browser
+summary: Upload, download and share the files in one folder of your desktop from any browser.
+category: self-hosted
+tags: [files, sharing]
+description: "[File Browser](https://filebrowser.org) shows the files in `~/Shared` as a web page where you upload, download, rename, preview and make share links. The rest of your home is not served."
+notes:
+  - Sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/filebrowser/credentials`.
+  - Publish port 8085 in Ports (Alt+I) to reach your files from anywhere.
+docs: https://filebrowser.org/
+features: [hosting, self-hosted]
+audience: {gamers: 10, developers: 55, creatives: 35}
+popularity: 45
+needs:
+  plan: any
+tools: [nix, curl]
+login:
+  user: admin
+setup:
+  - nix build --no-link nixpkgs#filebrowser
+  - mkdir -p ~/apps/filebrowser ~/Shared
+  - test -f "$HOME/apps/filebrowser/filebrowser.db" || nix shell nixpkgs#filebrowser -c filebrowser config init -d "$HOME/apps/filebrowser/filebrowser.db" -r "$HOME/Shared" -a 127.0.0.1 -p 8085 >/dev/null
+  - 'FB="nix shell nixpkgs#filebrowser -c filebrowser"; D="$HOME/apps/filebrowser/filebrowser.db"; if $FB users find "$ZYDRA_LOGIN_USER" -d "$D" >/dev/null 2>&1; then $FB users update "$ZYDRA_LOGIN_USER" -p "$ZYDRA_LOGIN_PASSWORD" --perm.admin -d "$D" >/dev/null; else $FB users add "$ZYDRA_LOGIN_USER" "$ZYDRA_LOGIN_PASSWORD" --perm.admin -d "$D" >/dev/null; fi'
+services:
+  - name: filebrowser
+    run: exec nix shell nixpkgs#filebrowser -c filebrowser -r "$HOME/Shared" -a 127.0.0.1 -p 8085 -d "$HOME/apps/filebrowser/filebrowser.db"
+    awake: false
+open:
+  - website: http://127.0.0.1:8085/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8085/health
+  timeout: 2m

@@ -1,0 +1,49 @@
+# A Telegram bot that answers every message with the same text: a start for
+# a bot of your own. Make a bot with @BotFather in Telegram and copy the
+# token it gives you. The launch asks for it and keeps it in a private file
+# inside your desktop.
+# The first launch writes bot/bot.py in the recipe's data folder; later
+# launches keep your changes. Change it, then restart the recipe.
+zydra-recipe: 2
+id: bot
+name: Telegram echo bot
+summary: A small Telegram bot in Python that repeats what you send it. Change its code to make it yours.
+version: "1"
+category: chat-bots
+tags: [telegram, python, always-on]
+needs:
+  plan: any
+packages: [python3]
+credentials:
+  - name: Telegram bot token
+    secret: in-desktop
+    env: BOT_TOKEN
+    help: https://core.telegram.org/bots/tutorial
+data: [bot]
+files:
+  - path: bot/bot.py
+    text: |
+      import json, os, urllib.request
+
+      api = "https://api.telegram.org/bot" + os.environ["BOT_TOKEN"] + "/"
+
+      def call(method, **fields):
+          request = urllib.request.Request(api + method, json.dumps(fields).encode(), {"content-type": "application/json"})
+          with urllib.request.urlopen(request, timeout=60) as answer:
+              return json.load(answer)["result"]
+
+      offset = 0
+      while True:
+          for update in call("getUpdates", offset=offset, timeout=50):
+              offset = update["update_id"] + 1
+              message = update.get("message") or {}
+              if "text" in message:
+                  call("sendMessage", chat_id=message["chat"]["id"], text=message["text"])
+services:
+  - name: bot
+    run: python3 bot.py
+    awake: true
+    dir: data/bot
+    health:
+      run: python3 -c "import json, os, urllib.request; json.load(urllib.request.urlopen('https://api.telegram.org/bot' + os.environ['BOT_TOKEN'] + '/getMe', timeout=20))"
+      timeout: 1m

@@ -1,0 +1,847 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://zydra.sh/schema/zydra-recipe-2.schema.json",
+  "title": "Zydra launch recipe, version 2",
+  "description": "A recipe file (recipes/<id>/zydra-recipe.yaml or a user's ~/.local/share/zydra/recipes/<id>/zydra-recipe.yaml), version 2. Data only: nothing in it runs until the user approves the host-drawn launch screen. Unknown fields are refused. No string and not the file itself may hold an invisible or control character (Unicode Cc or Cf); the file and a file's text may have newlines but no tabs or carriage returns. The patterns here refuse those characters in the Basic Multilingual Plane. frontend/scripts/recipes-catalog.mjs checks it with this schema plus the rules a schema cannot say (those of version 1, and: unique names of ports, services, data, inputs, files and downloads; services.after names other services and has no cycle; a service health check names a TCP port; a GPU service needs needs.gpu; publish web or game only on TCP; file paths without . or .. parts and ${NAME} only for an input's env, a port's env or ZYDRA_*; envs unique and not ZYDRA_*; Nixpkgs attribute paths without empty parts; health required unless every service has its own); backend/recipe repeats every rule in Rust.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "zydra-recipe",
+    "id",
+    "name",
+    "summary",
+    "category",
+    "needs"
+  ],
+  "properties": {
+    "zydra-recipe": {
+      "const": 2
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{2,40}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "pattern": "^[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]([^\\u2028\\u2029\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB])?$"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]([^\\u2028\\u2029\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB])?$"
+    },
+    "version": {
+      "description": "The recipe's own version, like 1, \"1.2\" or 1.2.3. A whole number may go without quotes.",
+      "type": [
+        "string",
+        "integer"
+      ],
+      "pattern": "^[0-9]{1,6}(\\.[0-9]{1,6}){0,2}$",
+      "minimum": 0,
+      "maximum": 999999
+    },
+    "category": {
+      "enum": [
+        "agents",
+        "chat-bots",
+        "coding",
+        "automation",
+        "self-hosted",
+        "games",
+        "media",
+        "network",
+        "ai",
+        "creative"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{1,30}$"
+      }
+    },
+    "needs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan"
+      ],
+      "properties": {
+        "plan": {
+          "enum": [
+            "any",
+            "gpu"
+          ],
+          "description": "gpu: only the plan with a GPU."
+        },
+        "gpu": {
+          "enum": [
+            "none",
+            "optional",
+            "required"
+          ],
+          "description": "Default none. plan: gpu means required."
+        },
+        "memory-mb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536,
+          "description": "Advisory, shown on the approval."
+        },
+        "disk-mb": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 81920,
+          "description": "Advisory, shown on the approval."
+        }
+      }
+    },
+    "tools": {
+      "description": "Names from recipes/shipped-tools.json: tools every desktop ships.",
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+      }
+    },
+    "packages": {
+      "description": "Nixpkgs attribute paths from the nixpkgs the desktop pins, built during the approved launch. A package that is not free software is {attr, unfree: true, licence}: only it is built with unfree allowed, and the approval shows its licence line.",
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/definitions/attr"
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "attr",
+              "unfree",
+              "licence"
+            ],
+            "properties": {
+              "attr": {
+                "$ref": "#/definitions/attr"
+              },
+              "unfree": {
+                "const": true
+              },
+              "licence": {
+                "description": "One short line: whose licence and how it is fetched, like \"Mojang EULA, fetched from Mojang\".",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            }
+          }
+        ]
+      }
+    },
+    "downloads": {
+      "description": "Files fetched over https and refused unless their SHA-256 matches.",
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "url",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 300,
+            "pattern": "^https://[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]+$",
+            "format": "uri"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "unpack": {
+            "enum": [
+              "none",
+              "tar",
+              "zip"
+            ]
+          },
+          "executable": {
+            "type": "boolean",
+            "description": "Only with unpack none."
+          }
+        }
+      }
+    },
+    "credentials": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/definitions/presetCredential"
+          },
+          {
+            "$ref": "#/definitions/headerCredential"
+          },
+          {
+            "$ref": "#/definitions/queryCredential"
+          },
+          {
+            "$ref": "#/definitions/inDesktopCredential"
+          }
+        ]
+      }
+    },
+    "model-signin": {
+      "description": "The model sign-ins the agent can run on. The launch screen offers each, with a check where the desktop or the account already has it, and needs one. claude-plan and codex-plan sign in inside the desktop with Claude Code's and Codex's (for Hermes, Hermes') own logins; anthropic-compatible and openai-compatible are API keys in the account's credentials, added at the network edge.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "claude-plan",
+          "codex-plan",
+          "anthropic-compatible",
+          "openai-compatible"
+        ]
+      }
+    },
+    "companion-of": {
+      "description": "Catalog agents this recipe is a companion of, by id (hermes-agent, openclaw): a memory server or another service the agent uses. The agent's tooltip lists its companions. Each must name another catalog recipe.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]{2,40}$"
+      }
+    },
+    "inputs": {
+      "description": "Settings the user fills in, never secrets.",
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label",
+          "kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,29}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "pattern": "^[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]([^\\u2028\\u2029\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB])?$"
+          },
+          "kind": {
+            "enum": [
+              "text",
+              "number",
+              "choice",
+              "toggle"
+            ]
+          },
+          "default": {
+            "type": [
+              "string",
+              "integer",
+              "boolean"
+            ]
+          },
+          "choices": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 32,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "pattern": "^[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]([^\\u2028\\u2029\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB])?$"
+            }
+          },
+          "min": {
+            "type": "integer",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          "max": {
+            "type": "integer",
+            "minimum": -1000000000,
+            "maximum": 1000000000
+          },
+          "env": {
+            "type": "string",
+            "pattern": "^[A-Z_][A-Z0-9_]{0,63}$"
+          },
+          "help": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]([^\\u2028\\u2029\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB])?$"
+          }
+        }
+      }
+    },
+    "setup": {
+      "description": "Shell commands, shown in full on the launch screen, run once as the user after approval.",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/definitions/command"
+      }
+    },
+    "login": {
+      "description": "A sign-in the launch makes for the app: the runner generates a password, keeps it with the user in ~/.config/zydra/recipes/<id>/credentials, gives both to setup and create as ZYDRA_LOGIN_USER and ZYDRA_LOGIN_PASSWORD, and the result card shows the password once.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user"
+      ],
+      "properties": {
+        "user": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._@-]{1,64}$",
+          "description": "The name the app signs in with."
+        },
+        "create": {
+          "description": "Commands run once the services are healthy and before the windows open, on the launch that made the login.",
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/definitions/command"
+          }
+        }
+      }
+    },
+    "data": {
+      "description": "Directories under ~/recipe-data/<key>, kept across upgrade and remove.",
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,29}$"
+      }
+    },
+    "files": {
+      "description": "Config files under ZYDRA_DATA, written before the services start. ${NAME} takes an input's env, a port's env or ZYDRA_*; $${ is a plain ${.",
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "text"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 200,
+            "pattern": "^[A-Za-z0-9._-]{1,64}(/[A-Za-z0-9._-]{1,64})*$"
+          },
+          "text": {
+            "type": "string",
+            "description": "At most 16 KiB."
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "false: written only when missing."
+          }
+        }
+      }
+    },
+    "ports": {
+      "description": "Named ports. Each gets its port when free, else a free one in 20000-29999 unless fixed.",
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "port"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,29}$"
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1024,
+            "maximum": 65535
+          },
+          "protocol": {
+            "enum": [
+              "tcp",
+              "udp"
+            ]
+          },
+          "publish": {
+            "enum": [
+              "none",
+              "web",
+              "game"
+            ],
+            "description": "web and game need tcp."
+          },
+          "fixed": {
+            "type": "boolean"
+          },
+          "env": {
+            "type": "string",
+            "pattern": "^[A-Z_][A-Z0-9_]{0,63}$",
+            "description": "Default PORT_<NAME>."
+          }
+        }
+      }
+    },
+    "services": {
+      "description": "Each becomes a user service that restarts on failure; awake: it holds an agent:<id> lease so the desktop stays awake.",
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "run",
+          "awake"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,29}$"
+          },
+          "run": {
+            "$ref": "#/definitions/command"
+          },
+          "awake": {
+            "type": "boolean"
+          },
+          "dir": {
+            "type": "string",
+            "pattern": "^data(/[a-z0-9][a-z0-9-]{0,29})?$"
+          },
+          "gpu": {
+            "type": "boolean"
+          },
+          "after": {
+            "type": "array",
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,29}$"
+            }
+          },
+          "health": {
+            "$ref": "#/definitions/serviceHealth"
+          },
+          "console": {
+            "description": "Its stdin comes from a console window the launch opens, which shows its output.",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "upgrade": {
+      "description": "Commands run when an installed recipe's version changes. Data is kept.",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/definitions/command"
+      }
+    },
+    "cleanup": {
+      "description": "Commands remove runs before the recipe's files go.",
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "$ref": "#/definitions/command"
+      }
+    },
+    "open": {
+      "description": "Windows opened after launch.",
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "terminal"
+            ],
+            "properties": {
+              "terminal": {
+                "$ref": "#/definitions/command"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "website"
+            ],
+            "properties": {
+              "website": {
+                "type": "string",
+                "maxLength": 300,
+                "pattern": "^https?://[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]+$",
+                "description": "May name a port's env, like http://127.0.0.1:${PORT_WEB}/."
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "app"
+            ],
+            "properties": {
+              "app": {
+                "type": "string",
+                "description": "A desktop entry id, without .desktop: one of the recipe's packages' or unpacked downloads', or else one the desktop's launcher lists.",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "ready": {
+      "description": "What to do first, once it runs: plain lines (no Markdown) the launch's result card shows under its ports, like who makes the first account or where a key goes.",
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "^[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]([^\\u2028\\u2029\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB])?$"
+      }
+    },
+    "health": {
+      "description": "A shell command; exit status 0 within timeout means running. Required unless every service has its own.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run",
+        "timeout"
+      ],
+      "properties": {
+        "run": {
+          "$ref": "#/definitions/command"
+        },
+        "timeout": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,2}(s|m)$",
+          "description": "Seconds or minutes, at most 10m."
+        }
+      }
+    },
+    "progress": {
+      "description": "Lines of its setup output or its services' logs that say how far a long step got, shown as a bar while it launches. match holds {done} and {total}, or {percent}, where the numbers stand, after some text; no regular expression.",
+      "type": "array",
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "match"],
+        "properties": {
+          "label": {
+            "type": "string",
+            "pattern": "^[a-z ]{1,20}$",
+            "not": { "enum": ["packages", "download", "setup", "service", "health", "ready"] },
+            "description": "Not one of the launch's own stages: packages, download, setup, service, health or ready."
+          },
+          "match": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[^{].*(\\{percent\\}|\\{done\\}.*\\{total\\}|\\{total\\}.*\\{done\\})" }
+        }
+      }
+    },
+    "description": {
+      "description": "Listing (recipes/SCHEMA.md): what it is, in a few sentences on one line. Markdown with inline marks only: `code`, **bold**, *italic*, [text](https://...). What the other fields say (plans, ports, credentials, data kept) is not repeated here.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "pattern": "^[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]([^\\u2028\\u2029\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB])?$"
+    },
+    "notes": {
+      "description": "Listing: short Markdown lines (inline marks only) the fields cannot say, like a licence the launch accepts or the first command to type.",
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "^[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]([^\\u2028\\u2029\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]*[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB])?$"
+      }
+    },
+    "docs": {
+      "description": "Listing: the project's own help pages.",
+      "$ref": "#/definitions/help"
+    },
+    "features": {
+      "description": "Listing: the Zydra features it shows off, at most 4. gpu needs needs.gpu, hosting and self-hosted a service, game-server a port published as game, always-on an awake service, desktop-app an app window.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "gpu",
+          "hosting",
+          "game-server",
+          "agents",
+          "local-ai",
+          "always-on",
+          "desktop-app",
+          "self-hosted",
+          "timeline"
+        ]
+      }
+    },
+    "audience": {
+      "description": "Listing: how much it speaks to each crowd, 0 to 100 each; at least one above 0.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gamers",
+        "developers",
+        "creatives"
+      ],
+      "properties": {
+        "gamers": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "developers": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "creatives": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "popularity": {
+      "description": "Listing: how many people we expect to want it, 0 to 100: the ranking's weight (recipes/SCHEMA.md).",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    }
+  },
+  "definitions": {
+    "attr": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.+-]{0,79}$"
+    },
+    "command": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB][^\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]*$"
+    },
+    "help": {
+      "type": "string",
+      "maxLength": 300,
+      "pattern": "^https://[^\\s\\u0000-\\u001F\\u007F-\\u009F\\u00AD\\u0600-\\u0605\\u061C\\u06DD\\u070F\\u0890\\u0891\\u08E2\\u180E\\u200B-\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u206F\\uFEFF\\uFFF9-\\uFFFB]+$",
+      "format": "uri"
+    },
+    "credentialName": {
+      "description": "As the credentials store takes a name (backend/creds wire.rs valid_name), in ASCII.",
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^[A-Za-z0-9._-]([A-Za-z0-9 ._-]*[A-Za-z0-9._-])?$"
+    },
+    "hosts": {
+      "description": "Public DNS names (backend/creds wire.rs valid_host).",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "maxLength": 253,
+        "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9-]*[a-z][a-z0-9-]*$"
+      }
+    },
+    "presetCredential": {
+      "description": "A credential the credentials panel already knows; injected at the network edge.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "preset"
+      ],
+      "properties": {
+        "preset": {
+          "enum": [
+            "anthropic",
+            "openai",
+            "github",
+            "claude-signin"
+          ]
+        },
+        "help": {
+          "$ref": "#/definitions/help"
+        }
+      }
+    },
+    "headerCredential": {
+      "description": "A custom credential the proxy puts in a request header to these hosts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "hosts",
+        "slot",
+        "header"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/credentialName"
+        },
+        "hosts": {
+          "$ref": "#/definitions/hosts"
+        },
+        "slot": {
+          "const": "header"
+        },
+        "header": {
+          "type": "string",
+          "pattern": "^[a-z0-9!#$%&'*+.^_`|~-]{1,64}$"
+        },
+        "help": {
+          "$ref": "#/definitions/help"
+        }
+      }
+    },
+    "queryCredential": {
+      "description": "A custom credential the proxy puts in a query parameter to these hosts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "hosts",
+        "slot",
+        "param"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/credentialName"
+        },
+        "hosts": {
+          "$ref": "#/definitions/hosts"
+        },
+        "slot": {
+          "const": "query"
+        },
+        "param": {
+          "type": "string",
+          "pattern": "^[a-z0-9._-]{1,64}$"
+        },
+        "help": {
+          "$ref": "#/definitions/help"
+        }
+      }
+    },
+    "inDesktopCredential": {
+      "description": "A secret the proxy cannot carry. Kept in a private file inside the desktop and given to the services in env; the launch screen says so.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "secret",
+        "env"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/credentialName"
+        },
+        "secret": {
+          "const": "in-desktop"
+        },
+        "env": {
+          "type": "string",
+          "pattern": "^[A-Z_][A-Z0-9_]{0,63}$"
+        },
+        "help": {
+          "$ref": "#/definitions/help"
+        }
+      }
+    },
+    "serviceHealth": {
+      "description": "Exactly one of tcp (a TCP port's name), http (a TCP port's name and a path) and run (a command), with a timeout.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timeout"
+      ],
+      "properties": {
+        "tcp": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,29}$"
+        },
+        "http": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "port",
+            "path"
+          ],
+          "properties": {
+            "port": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,29}$"
+            },
+            "path": {
+              "type": "string",
+              "pattern": "^/[\\x21-\\x7e]{0,199}$"
+            }
+          }
+        },
+        "run": {
+          "$ref": "#/definitions/command"
+        },
+        "timeout": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,2}(s|m)$",
+          "description": "Seconds or minutes, at most 10m."
+        }
+      }
+    }
+  }
+}

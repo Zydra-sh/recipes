@@ -1,0 +1,51 @@
+zydra-recipe: 2
+id: minecraft-purpur
+version: 2
+name: Minecraft server (Purpur)
+summary: A Minecraft server with Paper plugins and many extra gameplay settings. Launching accepts the Minecraft EULA.
+category: games
+tags: [minecraft, game-server, plugins, java]
+description: "[Purpur](https://purpurmc.org) is Paper with hundreds of extra gameplay switches, such as rideable mobs, and Paper plugins work on it. It runs Minecraft 1.21.10, so players need that version."
+notes:
+  - Launching writes `eula=true`, so launching means you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA).
+  - Friends join at the address Zydra shows.
+docs: https://purpurmc.org/docs
+features: [game-server, always-on]
+audience: {gamers: 95, developers: 20, creatives: 10}
+popularity: 55
+needs:
+  plan: any
+  memory-mb: 3072
+  disk-mb: 4096
+packages: [purpur]
+inputs:
+  - id: memory
+    label: Server memory
+    kind: choice
+    default: 2G
+    choices: [1G, 2G, 3G, 4G]
+    env: MC_MEMORY
+ports:
+  - name: game
+    port: 25569
+    protocol: tcp
+    publish: game
+data: [server]
+files:
+  - path: server/eula.txt
+    text: "eula=true\n"
+    replace: true
+  - path: server/server.properties
+    text: "server-port=${PORT_GAME}\nmotd=A Purpur server in Zydra\nview-distance=8\n"
+    replace: false
+services:
+  # Purpur's launcher puts its arguments after -jar, so the heap goes
+  # through JAVA_TOOL_OPTIONS. Commands come from the console window.
+  - name: server
+    dir: data/server
+    run: JAVA_TOOL_OPTIONS="-Xms1G -Xmx$MC_MEMORY" exec minecraft-server
+    awake: true
+    console: true
+    health:
+      tcp: game
+      timeout: 5m

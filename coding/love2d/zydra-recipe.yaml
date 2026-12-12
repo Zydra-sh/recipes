@@ -1,0 +1,24 @@
+zydra-recipe: 1
+id: love2d
+name: LÖVE game starter
+summary: Make a 2D game in Lua with LÖVE, starting from a tiny example.
+category: coding
+tags: [gamedev, lua, creative-coding]
+description: "[LÖVE](https://love2d.org), a small framework for 2D games in Lua. A starter game is written once to `~/games/love/main.lua`."
+notes:
+  - To play your change, close the game window and press **Restart** in the Launch panel.
+docs: https://love2d.org/wiki/Getting_Started
+features: [timeline]
+audience: {gamers: 45, developers: 70, creatives: 45}
+popularity: 35
+needs:
+  plan: any
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#love
+  - mkdir -p ~/games/love && cd ~/games/love && [ -e main.lua ] || printf '%s\n' 'local x, y = 400, 300' 'function love.update(dt)' '  if love.keyboard.isDown("left") then x = x - 200 * dt end' '  if love.keyboard.isDown("right") then x = x + 200 * dt end' 'end' 'function love.draw()' '  love.graphics.print("Left and right move the circle. Edit ~/games/love/main.lua", 10, 10)' '  love.graphics.circle("fill", x, y, 20)' 'end' > main.lua
+open:
+  - terminal: exec nix run nixpkgs#love -- "$HOME/games/love"
+health:
+  run: nix build --no-link nixpkgs#love
+  timeout: 2m

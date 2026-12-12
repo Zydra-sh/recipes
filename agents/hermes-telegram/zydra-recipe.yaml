@@ -1,0 +1,58 @@
+zydra-recipe: 2
+id: hermes-telegram
+version: 2
+name: Hermes Agent on Telegram
+summary: Nous Research's always-on agent on this desktop, and you talk to it from Telegram on your phone.
+category: agents
+tags: [telegram, always-on, nous, computer-use]
+description: "The Hermes Agent recipe with a Telegram bot added: [Hermes Agent](https://hermes-agent.nousresearch.com) v0.23.6 by Nous Research. Message it from Telegram or chat in the terminal. It runs commands, keeps scheduled jobs running and uses this desktop through Zydra's desktop tools."
+notes:
+  - "Make the bot first: message @BotFather in Telegram, send `/newbot` and copy the token it gives you."
+  - "The launch screen asks for the bot token and a model: your Claude or ChatGPT plan, or an Anthropic-compatible or OpenAI-compatible key. Press its number."
+  - After launch, send your bot a message. It answers with a pairing code; paste it into the terminal that opens.
+  - Zydra keeps model keys outside this desktop and adds them at the network edge. Telegram puts the bot token in the address the bot calls, so that token is kept inside this desktop.
+docs: https://hermes-agent.nousresearch.com/docs/user-guide/messaging/telegram
+features: [agents, always-on]
+audience: {gamers: 5, developers: 70, creatives: 20}
+popularity: 50
+needs:
+  plan: any
+tools: [hermes, jq]
+model-signin: [claude-plan, codex-plan, anthropic-compatible, openai-compatible]
+credentials:
+  - name: Telegram bot token
+    secret: in-desktop
+    env: TELEGRAM_BOT_TOKEN
+    help: https://core.telegram.org/bots#how-do-i-create-a-bot
+inputs:
+  - id: model
+    label: Claude model
+    kind: choice
+    default: claude-sonnet-5
+    choices: [claude-sonnet-5, claude-opus-5-5, claude-haiku-4-5]
+    env: HERMES_MODEL
+    help: Used on a Claude plan or an Anthropic-compatible key. /model in Hermes picks any other.
+setup:
+  # The Hermes Agent recipe runs this same agent, in the same ~/.hermes,
+  # with its own gateway; two gateways would keep replacing each other.
+  - if jq -e .running ~/.local/state/zydra/recipes/hermes-agent.json >/dev/null 2>&1; then echo "Hermes Agent is running, and this is the same agent with Telegram added. Stop Hermes Agent in Launch first." >&2; exit 1; fi
+  # Zydra's desktop tools, as in the Hermes Agent recipe.
+  - hermes config set mcp_servers.zydra.command /run/current-system/sw/bin/zydra-os-mcp
+  - hermes tools disable --platform cli computer_use browser
+  - hermes tools disable --platform telegram computer_use browser
+  - hermes config set tools.tool_search.enabled off
+  - mkdir -p ~/.hermes/skills/zydra-desktop && cp /etc/zydra/agents/hermes-skill.md ~/.hermes/skills/zydra-desktop/SKILL.md
+services:
+  # The gateway talks to Telegram. Before it starts, hermes-models points
+  # Hermes at the sign-in the launch screen made ready. Zydra keeps it running and restarts it
+  # if it stops; --external-supervisor tells Hermes to leave restarts to Zydra.
+  - name: gateway
+    run: /etc/zydra/agents/hermes-models; exec hermes gateway run --replace --external-supervisor
+    awake: true
+open:
+  - terminal: "printf 'Message your bot on Telegram, then paste the pairing code it answers with and press Enter: '; read -r code && hermes pairing approve telegram \"$code\"; exec hermes chat"
+health:
+  # The gateway writes its state to this file; wait until Telegram accepts
+  # the bot.
+  run: for i in $(seq 40); do jq -e '.gateway_state == "running" and .platforms.telegram.state == "connected"' ~/.hermes/gateway_state.json >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1
+  timeout: 2m

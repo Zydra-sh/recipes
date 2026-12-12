@@ -1,0 +1,28 @@
+zydra-recipe: 2
+id: openttd-server
+name: OpenTTD server
+summary: A transport tycoon game that runs all the time; friends join with an invite code, no port needed.
+category: games
+tags: [openttd, game-server, strategy]
+description: A dedicated [OpenTTD](https://www.openttd.org) server that keeps the game going while you are away. It registers with OpenTTD's own service and gets an invite code.
+notes:
+  - Friends type the invite code into Multiplayer, Add Server.
+  - Type `invite_code` in the console to see the code again.
+docs: https://wiki.openttd.org/en/Manual/Dedicated%20server
+features: [game-server, always-on]
+audience: {gamers: 80, developers: 30, creatives: 10}
+popularity: 35
+needs:
+  plan: any
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#openttd
+  - mkdir -p ~/apps/openttd-server && cd ~/apps/openttd-server && [ -e openttd.cfg ] || printf '[network]\nserver_game_type = invite-only\nserver_port = 3979\n' > openttd.cfg
+services:
+  - name: server
+    run: cd ~/apps/openttd-server && exec nix shell nixpkgs#openttd -c openttd -D 0.0.0.0:3979 -c "$HOME/apps/openttd-server/openttd.cfg"
+    awake: true
+    console: true
+health:
+  run: exec 3<>/dev/tcp/127.0.0.1/3979
+  timeout: 3m

@@ -1,0 +1,22 @@
+zydra-recipe: 1
+id: gemini-cli
+name: Gemini CLI
+summary: Google's AI agent in a terminal. Sign in with your Google account and ask it to write, fix or explain code.
+category: coding
+tags: [google, gemini, terminal]
+description: Gemini CLI 0.68.0, Google's open source coding agent for the terminal.
+notes:
+  - On first start it asks how to sign in. Pick **Sign in with Google** and finish in the browser.
+  - Google decides what each kind of account may use, see [Gemini CLI authentication](https://geminicli.com/docs/get-started/authentication/).
+features: [agents]
+audience: {gamers: 5, developers: 90, creatives: 10}
+popularity: 60
+needs:
+  plan: any
+tools: [gemini]
+open:
+  - terminal: gemini
+health:
+  # Its first start in a new desktop takes about half a minute.
+  run: gemini --version
+  timeout: 2m

@@ -1,0 +1,32 @@
+zydra-recipe: 1
+id: postgres
+name: PostgreSQL
+summary: A PostgreSQL database in your desktop for your projects, with a web browser for its tables.
+category: coding
+tags: [database, sql, postgres]
+description: PostgreSQL 18 for your projects, with [pgweb](https://github.com/sosedoff/pgweb) to browse its tables in the browser.
+notes:
+  - Connect from your code at `postgres://postgres@127.0.0.1/postgres`.
+  - It trusts every connection from inside this desktop and listens nowhere else, so nothing outside can reach it.
+docs: https://www.postgresql.org/docs/18/
+features: [self-hosted]
+audience: {gamers: 2, developers: 90, creatives: 5}
+popularity: 55
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#postgresql nixpkgs#pgweb
+  - '[ -d ~/apps/postgres/data ] || { mkdir -p ~/apps/postgres && nix shell nixpkgs#postgresql -c initdb -D ~/apps/postgres/data -U postgres --auth=trust; }'
+services:
+  - name: db
+    run: exec nix shell nixpkgs#postgresql -c postgres -D "$HOME/apps/postgres/data" -k "$HOME/apps/postgres" -h 127.0.0.1 -p 5432
+    awake: false
+  - name: pgweb
+    run: for i in $(seq 60); do (exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null && break; sleep 1; done; exec nix shell nixpkgs#pgweb -c pgweb --bind 127.0.0.1 --listen 8081 --host 127.0.0.1 --user postgres --db postgres --ssl disable --skip-open
+    awake: false
+open:
+  - website: http://127.0.0.1:8081/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8081/ && exec 3<>/dev/tcp/127.0.0.1/5432
+  timeout: 2m

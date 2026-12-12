@@ -1,0 +1,38 @@
+zydra-recipe: 2
+id: owncast
+name: Owncast live stream
+summary: Your own live stream page with chat; stream to it from OBS.
+category: media
+tags: [streaming, video, obs]
+description: "[Owncast](https://owncast.online) is your own live stream with chat, like a small Twitch you run. Stream to it from OBS, in this desktop or at home."
+notes:
+  - In OBS, stream to `rtmp://127.0.0.1:1935/live` with the stream key from the admin page.
+  - The admin page is `/admin`. Sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/owncast/credentials`.
+  - Zydra also replaces the default stream key `abc123` with a random one; copy it from the admin page.
+  - Publish port 8098 in Ports (Alt+I) for viewers, and open 1935 as a game port to stream from outside.
+docs: https://owncast.online/docs/quickstart/
+features: [hosting, self-hosted]
+audience: {gamers: 45, developers: 25, creatives: 60}
+popularity: 40
+needs:
+  plan: any
+tools: [nix, curl, jq]
+login:
+  user: admin
+  create:
+    # Replaces the default stream key abc123, so nobody can stream to a published 1935 with it.
+    - 'key=$(head -c 600 /dev/urandom | tr -dc A-Za-z0-9 | cut -c1-24) && curl -sf -u "admin:$ZYDRA_LOGIN_PASSWORD" -H "Content-Type: application/json" -d "{\"value\":[{\"key\":\"$key\",\"comment\":\"Default stream key\"}]}" http://127.0.0.1:8098/api/admin/config/streamkeys | jq -e .success >/dev/null'
+setup:
+  - nix build --no-link nixpkgs#owncast
+  - mkdir -p ~/apps/owncast
+  # Sets (or resets) the admin password: owncast saves -adminpassword in its database, so start it once with the flag until the new password works.
+  - 'cd ~/apps/owncast && ow=$(nix build --no-link --print-out-paths nixpkgs#owncast) && { "$ow/bin/owncast" -adminpassword "$ZYDRA_LOGIN_PASSWORD" -webserverip 127.0.0.1 -webserverport 8098 -rtmpport 1935 >/dev/null 2>&1 & pid=$!; ok=1; for i in $(seq 120); do curl -sf -o /dev/null -u "admin:$ZYDRA_LOGIN_PASSWORD" http://127.0.0.1:8098/api/admin/status && { ok=0; break; }; sleep 1; done; kill $pid; wait $pid; test $ok = 0; }'
+services:
+  - name: owncast
+    run: cd ~/apps/owncast && exec nix shell nixpkgs#owncast -c owncast -webserverip 127.0.0.1 -webserverport 8098 -rtmpport 1935
+    awake: false
+open:
+  - website: http://127.0.0.1:8098/admin
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8098/
+  timeout: 2m

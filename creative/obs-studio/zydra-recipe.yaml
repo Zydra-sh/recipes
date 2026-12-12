@@ -1,0 +1,23 @@
+zydra-recipe: 2
+id: obs-studio
+version: 2
+name: OBS Studio
+summary: Record your desktop or stream it live to Twitch, YouTube or your own Owncast.
+category: creative
+tags: [streaming, recording, video, gpu]
+description: "[OBS Studio](https://obsproject.com), the open-source app most streamers use to record and go live."
+notes:
+  - Choose Screen Capture (PipeWire) as the source.
+  - To stream to your own page, launch the Owncast recipe too.
+docs: https://obsproject.com/kb
+features: [gpu, desktop-app]
+audience: {gamers: 50, developers: 25, creatives: 70}
+popularity: 50
+needs:
+  plan: gpu
+packages: [obs-studio]
+open:
+  - app: com.obsproject.Studio
+health:
+  run: command -v obs
+  timeout: 1m

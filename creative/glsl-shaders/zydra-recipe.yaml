@@ -1,0 +1,24 @@
+zydra-recipe: 2
+id: glsl-shaders
+name: Live shaders
+summary: Write GLSL shaders and see them redraw live each time you save.
+category: creative
+tags: [shaders, glsl, creative-coding, gpu]
+description: Live shader coding with [glslViewer](https://github.com/patriciogonzalezvivo/glslViewer). Edit `~/shaders/main.frag` in any editor, or ask an agent to, and the window redraws on the GPU each time you save.
+notes:
+  - The starter shader is written only once, so launching again keeps your changes.
+docs: https://github.com/patriciogonzalezvivo/glslViewer/wiki
+features: [gpu]
+audience: {gamers: 15, developers: 55, creatives: 75}
+popularity: 45
+needs:
+  plan: gpu
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#glslviewer
+  - mkdir -p ~/shaders && cd ~/shaders && [ -e main.frag ] || printf '%s\n' '#ifdef GL_ES' 'precision mediump float;' '#endif' 'uniform vec2 u_resolution;' 'uniform float u_time;' 'void main() {' '  vec2 st = gl_FragCoord.xy / u_resolution.xy;' '  vec3 c = 0.5 + 0.5 * cos(u_time + st.xyx + vec3(0.0, 2.0, 4.0));' '  gl_FragColor = vec4(c, 1.0);' '}' > main.frag
+open:
+  - terminal: cd ~/shaders && exec nix shell nixpkgs#glslviewer -c glslViewer main.frag -l
+health:
+  run: nix build --no-link nixpkgs#glslviewer
+  timeout: 2m

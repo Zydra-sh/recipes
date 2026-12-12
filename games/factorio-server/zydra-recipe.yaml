@@ -1,0 +1,31 @@
+zydra-recipe: 2
+id: factorio-server
+name: Factorio server
+summary: A Factorio factory that keeps running, for friends on your tailnet.
+category: games
+tags: [factorio, game-server, factory]
+description: "[Factorio](https://factorio.com)'s free headless server, version 2.1.24. Your desktop downloads it from factorio.com; Zydra never ships it."
+notes:
+  - Players need their own copy of Factorio 2.1.24.
+  - A new map is made on first start, in `~/apps/factorio-server/saves`.
+  - Factorio talks over UDP and Zydra's Ports panel opens TCP only for now, so friends join through Tailscale.
+  - Share this desktop with them on your tailnet. They connect to its tailnet name, port 34197.
+docs: https://wiki.factorio.com/Multiplayer#Dedicated/Headless_server
+features: [game-server, always-on]
+audience: {gamers: 85, developers: 45, creatives: 10}
+popularity: 65
+needs:
+  plan: any
+tools: [nix]
+setup:
+  - NIXPKGS_ALLOW_UNFREE=1 nix build --impure --no-link nixpkgs#factorio-headless
+  - mkdir -p ~/apps/factorio-server/saves && cd ~/apps/factorio-server && F=$(NIXPKGS_ALLOW_UNFREE=1 nix build --impure --no-link --print-out-paths nixpkgs#factorio-headless) && printf '[path]\nread-data=%s/share/factorio/data\nwrite-data=%s\n' "$F" "$HOME/apps/factorio-server" > config.ini
+  - cd ~/apps/factorio-server && [ -e saves/zydra.zip ] || NIXPKGS_ALLOW_UNFREE=1 nix shell --impure nixpkgs#factorio-headless -c factorio --config config.ini --create saves/zydra.zip
+services:
+  - name: server
+    run: cd ~/apps/factorio-server && NIXPKGS_ALLOW_UNFREE=1 exec nix shell --impure nixpkgs#factorio-headless -c factorio --config config.ini --start-server saves/zydra.zip --port 34197
+    awake: true
+    console: true
+health:
+  run: ss -Hlun 'sport = :34197' | awk 'END {exit NR == 0}'
+  timeout: 3m

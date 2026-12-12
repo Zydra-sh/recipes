@@ -1,0 +1,35 @@
+zydra-recipe: 2
+id: adguard-home
+name: AdGuard Home
+summary: Block ads and trackers for your devices with your own DNS server and its web panel.
+category: network
+tags: [dns, adblock, privacy, pi-hole]
+description: "Like Pi-hole: one DNS server blocks ads and trackers for every device that uses it. It starts with the AdGuard DNS filter on and Quad9 as the upstream."
+notes:
+  - Sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/adguard-home/credentials`.
+  - For DNS over HTTPS on your phone, publish port 3000 in Ports (Alt+I) and use `https://<its address>/dns-query`.
+  - A public port lets anyone use it. In Settings, Client settings, give each device a ClientID and allow only those.
+  - Plain DNS on port 53 does not work from outside, since Zydra opens no UDP ports. Inside the desktop it answers on `127.0.0.1` port 5354.
+docs: https://github.com/AdguardTeam/AdGuardHome/wiki/Encryption
+features: [self-hosted]
+audience: {gamers: 10, developers: 60, creatives: 5}
+popularity: 55
+needs:
+  plan: any
+tools: [nix, curl, yq]
+login:
+  user: admin
+setup:
+  - nix build --no-link nixpkgs#adguardhome nixpkgs#apacheHttpd
+  - mkdir -p ~/apps/adguard-home && cd ~/apps/adguard-home && [ -e AdGuardHome.yaml ] || printf '%s\n' '{"schema_version":34,"http":{"address":"127.0.0.1:3000"},"users":[],"dns":{"bind_hosts":["127.0.0.1"],"port":5354,"upstream_dns":["https://dns.quad9.net/dns-query"]},"filters":[{"enabled":true,"id":1,"name":"AdGuard DNS filter","url":"https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt"}]}' > AdGuardHome.yaml
+  - cd ~/apps/adguard-home && printf '%s' "$ZYDRA_LOGIN_PASSWORD" | nix shell nixpkgs#apacheHttpd -c htpasswd -inBC 10 "$ZYDRA_LOGIN_USER" | cut -d ':' -f 2 > admin.hash
+  - cd ~/apps/adguard-home && H="$(cat admin.hash)" yq -i 'strenv(H) as $h | strenv(ZYDRA_LOGIN_USER) as $u | .users = [(.users // [])[] | select(.name != $u)] + [{"name":$u,"password":$h}]' AdGuardHome.yaml && rm admin.hash
+services:
+  - name: adguard
+    run: exec nix shell nixpkgs#adguardhome -c AdGuardHome --work-dir "$HOME/apps/adguard-home" --no-check-update
+    awake: false
+open:
+  - website: http://127.0.0.1:3000/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:3000/login.html
+  timeout: 2m

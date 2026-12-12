@@ -1,0 +1,35 @@
+zydra-recipe: 2
+id: navidrome
+name: Navidrome music
+summary: Stream your own music collection to your browser and phone apps.
+category: media
+tags: [music, media, streaming]
+description: "[Navidrome](https://www.navidrome.org) streams the music in `~/Music` to your browser and to any Subsonic app on your phone, such as Symfonium, Substreamer or DSub."
+notes:
+  - You sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/navidrome/credentials`.
+  - To listen away from the desktop, publish port 4533 in Ports (Alt+I).
+docs: https://www.navidrome.org/docs/
+features: [self-hosted]
+audience: {gamers: 20, developers: 35, creatives: 45}
+popularity: 50
+needs:
+  plan: any
+tools: [nix, curl, jq]
+setup:
+  - nix build --no-link nixpkgs#navidrome
+  - mkdir -p ~/apps/navidrome ~/Music
+login:
+  user: admin
+  create:
+    - 'nix shell nixpkgs#navidrome -c navidrome user list -f json -n --datafolder "$HOME/apps/navidrome" --musicfolder "$HOME/Music" 2>/dev/null | jq -e --arg u "$ZYDRA_LOGIN_USER" ''any(.[]; .username == $u)'' >/dev/null && a="edit -u $ZYDRA_LOGIN_USER --set-password --set-admin" || a="create -a -u $ZYDRA_LOGIN_USER"; printf ''%s\n'' "$a" > "$HOME/apps/navidrome/.zydra-user-cmd"'
+    - 'd="$HOME/apps/navidrome"; a=$(< "$d/.zydra-user-cmd"); printf ''%s\n%s\n'' "$ZYDRA_LOGIN_PASSWORD" "$ZYDRA_LOGIN_PASSWORD" | SHELL="$BASH" nix shell nixpkgs#util-linux nixpkgs#navidrome -c timeout 60 script -qec "navidrome user $a -n --datafolder $d --musicfolder $HOME/Music" /dev/null >/dev/null 2>&1'
+    - 'curl -sf -o /dev/null -H "Content-Type: application/json" -d "{\"username\":\"$ZYDRA_LOGIN_USER\",\"password\":\"$ZYDRA_LOGIN_PASSWORD\"}" http://127.0.0.1:4533/auth/login'
+services:
+  - name: navidrome
+    run: exec nix shell nixpkgs#navidrome -c navidrome --address 127.0.0.1 --port 4533 --datafolder "$HOME/apps/navidrome" --musicfolder "$HOME/Music"
+    awake: false
+open:
+  - website: http://127.0.0.1:4533/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:4533/ping
+  timeout: 2m

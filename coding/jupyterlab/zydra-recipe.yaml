@@ -1,0 +1,29 @@
+zydra-recipe: 1
+id: jupyterlab
+name: JupyterLab
+summary: Python notebooks in your browser, with your work kept in your desktop.
+category: coding
+tags: [python, notebooks, data]
+description: JupyterLab, the notebook editor most Python data work happens in, with your notebooks in `~/notebooks`.
+notes:
+  - Add Python packages with `%pip install` in a notebook.
+  - It asks for no token, so publish port 8890 in Ports (Alt+I) only as private.
+docs: https://jupyterlab.readthedocs.io/
+features: [self-hosted]
+audience: {gamers: 5, developers: 85, creatives: 20}
+popularity: 60
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#python3Packages.jupyterlab
+  - mkdir -p ~/notebooks
+services:
+  - name: lab
+    run: exec nix shell nixpkgs#python3Packages.jupyterlab -c jupyter-lab --no-browser --ip 127.0.0.1 --port 8890 --notebook-dir "$HOME/notebooks" --IdentityProvider.token ''
+    awake: false
+open:
+  - website: http://127.0.0.1:8890/lab
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8890/api
+  timeout: 2m

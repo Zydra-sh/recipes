@@ -1,0 +1,136 @@
+zydra-recipe: 2
+id: hindsight
+version: 1
+name: Hindsight
+summary: Long-term memory for Hermes, Claude Code and Codex. They remember what you told them, across chats.
+category: agents
+tags: [memory, mcp, hermes, agents]
+description: "[Hindsight](https://hindsight.ai) 1.3.2 (MIT) by Hindsight AI is a memory server for agents. It pulls facts and names out of what an agent tells it and finds them again by meaning, keyword, date and how they connect. Agents reach it over MCP."
+notes:
+  - "Hermes, Claude Code and Codex in this desktop all get its memory tools and share one memory bank, `desktop`."
+  - Writing a memory uses your Anthropic-compatible or OpenAI-compatible key, with a small model by default. Searching runs on this desktop's CPU and needs no key.
+  - The first launch takes a few minutes. It installs Hindsight's Python packages and its two local models, about 2.4 GB.
+  - "Another MCP client can connect at `http://127.0.0.1:8988/mcp/desktop/`."
+  - Hindsight asks for no login, so publish port 9999 or 8988 in Ports (Alt+I) only as private.
+docs: https://docs.hindsight.ai/
+features: [agents, self-hosted]
+audience: {gamers: 2, developers: 80, creatives: 20}
+popularity: 40
+companion-of: [hermes-agent]
+needs:
+  plan: any
+  memory-mb: 2048
+  disk-mb: 3072
+tools: [nix, nodejs, curl, jq]
+model-signin: [anthropic-compatible, openai-compatible]
+inputs:
+  - id: model
+    label: Model
+    kind: text
+    default: ""
+    env: HINDSIGHT_MODEL
+    help: "Empty picks one: Claude Haiku 4.5 on an Anthropic-compatible key, GPT-5.4 mini on OpenAI's own, else the first model the API lists."
+downloads:
+  # Hindsight's web UI, the Control Plane: npm's package carries a built Next.js server.
+  - name: control-plane
+    url: https://registry.npmjs.org/@vectorize-io/hindsight-control-plane/-/hindsight-control-plane-1.3.2.tgz
+    sha256: fd7bc4c3bd285f2519a5ce1882cae0b90ed093042cbfbcef630b2612ba489039
+    unpack: tar
+setup:
+  # PostgreSQL 18 with pgvector, Hindsight's only store. Its own, on its own port, so the PostgreSQL recipe stays apart.
+  - >-
+    mkdir -p ~/apps/hindsight && nix build --impure --out-link ~/apps/hindsight/postgres --expr '(builtins.getFlake "nixpkgs").legacyPackages.x86_64-linux.postgresql_18.withPackages (p: [ p.pgvector ])'
+  - '[ -d ~/apps/hindsight/db ] || ~/apps/hindsight/postgres/bin/initdb -D ~/apps/hindsight/db -U postgres --auth=trust >/dev/null'
+  # Hindsight's API from PyPI, the slim build with ONNX Runtime for its local models (no PyTorch), resolved as of
+  # 2026-12-11 so a later launch gets the same packages. Python and uv come from nixpkgs.
+  - nix build --out-link ~/apps/hindsight/python nixpkgs#python313
+  - >-
+    cd ~/apps/hindsight && { [ "$(cat venv/zydra-version 2>/dev/null)" = 1.3.2 ] || { rm -rf venv uv-cache && nix shell nixpkgs#uv -c sh -c 'uv venv -q --python python/bin/python3 venv
+    && UV_CACHE_DIR=uv-cache uv pip install -q --python venv/bin/python --exclude-newer 2026-12-11 "hindsight-api-slim[local-onnx]==1.3.2"' && rm -rf uv-cache && echo 1.3.2 > venv/zydra-version; }; }
+  # Every agent in the desktop gets Hindsight's tools, all on one bank. Each is added again on a later launch.
+  - if command -v hermes >/dev/null; then hermes config set mcp_servers.hindsight.url http://127.0.0.1:8988/mcp/desktop/ >/dev/null; fi
+  - if command -v claude >/dev/null; then claude mcp remove --scope user hindsight >/dev/null 2>&1; claude mcp add --scope user --transport http hindsight http://127.0.0.1:8988/mcp/desktop/ >/dev/null; fi
+  - if command -v codex >/dev/null; then codex mcp remove hindsight >/dev/null 2>&1; codex mcp add hindsight --url http://127.0.0.1:8988/mcp/desktop/ >/dev/null; fi
+files:
+  - path: api.sh
+    replace: true
+    text: |
+      # Zydra (recipes/hindsight): Hindsight's API. Its model is the sign-in the
+      # launch screen made ready (~/.config/zydra/models.json): an
+      # Anthropic-compatible key first, else an OpenAI-compatible one. The key
+      # there is a placeholder, which Zydra's proxy swaps for the real key on
+      # the way to that host. Embeddings and the reranker are local ONNX models.
+      set -u
+      app="$HOME/apps/hindsight"
+      models="$HOME/.config/zydra/models.json"
+      pick() { jq -r --arg kind "$1" 'first(.keys[]? | select(.kind == $kind)) | [.base_url, .key] | @tsv' "$models" 2>/dev/null; }
+      model="$${HINDSIGHT_MODEL:-}"
+      provider=none url="" key=""
+      if line=$(pick anthropic-compatible) && [ -n "$line" ]; then
+        provider=anthropic
+        IFS="$(printf '\t')" read -r url key <<EOF
+      $line
+      EOF
+        [ -n "$model" ] || model=claude-haiku-4-5
+      elif line=$(pick openai-compatible) && [ -n "$line" ]; then
+        provider=openai
+        IFS="$(printf '\t')" read -r url key <<EOF
+      $line
+      EOF
+        case "$url" in
+          https://api.openai.com/*) [ -n "$model" ] || model=gpt-5.4-mini ;;
+          *) [ -n "$model" ] || model=$(curl -fsS --max-time 15 -H "Authorization: Bearer $key" "$url/models" | jq -r '.data[0].id // empty') ;;
+        esac
+      fi
+      export HINDSIGHT_API_LLM_PROVIDER="$provider"
+      if [ "$provider" != none ]; then
+        export HINDSIGHT_API_LLM_BASE_URL="$url" HINDSIGHT_API_LLM_API_KEY="$key" HINDSIGHT_API_LLM_MODEL="$model"
+      fi
+      # The proxy's certificate authority, for the key's host.
+      if [ -f /run/zydra-creds/ca-bundle.pem ]; then
+        export SSL_CERT_FILE=/run/zydra-creds/ca-bundle.pem REQUESTS_CA_BUNDLE=/run/zydra-creds/ca-bundle.pem
+      fi
+      export HINDSIGHT_API_HOST=127.0.0.1 HINDSIGHT_API_PORT=8988
+      export HINDSIGHT_API_DATABASE_URL=postgresql://postgres@127.0.0.1:5442/postgres
+      export HINDSIGHT_API_EMBEDDINGS_PROVIDER=onnx HINDSIGHT_API_RERANKER_PROVIDER=onnx HINDSIGHT_API_RERANKER_ONNX_THREADS=2
+      # Knowledge banks need a 1.5 GB model of their own; agents' memory does not.
+      export HINDSIGHT_API_ENABLE_KB=false
+      # The tools an agent uses; the web UI does the rest.
+      export HINDSIGHT_API_MCP_ENABLED_TOOLS=retain,recall,reflect
+      export HF_HOME="$app/models" HF_HUB_DISABLE_TELEMETRY=1
+      # ONNX Runtime's wheel needs libstdc++, which NixOS keeps out of the default paths.
+      export LD_LIBRARY_PATH="$(nix build --no-link --print-out-paths nixpkgs#stdenv.cc.cc.lib)/lib"
+      exec "$app/venv/bin/hindsight-api"
+services:
+  - name: db
+    run: exec ~/apps/hindsight/postgres/bin/postgres -D "$HOME/apps/hindsight/db" -k "$HOME/apps/hindsight" -h 127.0.0.1 -p 5442
+    awake: false
+    health:
+      run: ~/apps/hindsight/postgres/bin/pg_isready -q -h 127.0.0.1 -p 5442
+      timeout: 2m
+  - name: api
+    run: exec bash "$ZYDRA_DATA/api.sh"
+    after: [db]
+    awake: false
+    health:
+      # The first start downloads the two ONNX models.
+      run: curl -fsS -o /dev/null http://127.0.0.1:8988/health
+      timeout: 10m
+  - name: ui
+    run: cd "$ZYDRA_FILES/control-plane/package/standalone" && PORT=9999 HOSTNAME=localhost HINDSIGHT_CP_DATAPLANE_API_URL=http://127.0.0.1:8988 exec node --dns-result-order=ipv4first server.js
+    after: [api]
+    awake: false
+    health:
+      run: curl -fsS -o /dev/null http://localhost:9999/dashboard
+      timeout: 2m
+cleanup:
+  - if command -v hermes >/dev/null; then hermes mcp remove hindsight </dev/null >/dev/null 2>&1; fi; true
+  - if command -v claude >/dev/null; then claude mcp remove --scope user hindsight >/dev/null 2>&1; fi; true
+  - if command -v codex >/dev/null; then codex mcp remove hindsight >/dev/null 2>&1; fi; true
+open:
+  - website: http://localhost:9999/
+ready:
+  - "**Hermes**, **Claude Code** and **Codex** here now have Hindsight's `retain`, `recall` and `reflect` tools, all on one memory."
+  - "Try it: tell Hermes *remember that I deploy with NixOS*, then ask it in a new chat what you deploy with."
+  - "A Hermes chat already open gets the tools when you start it again."
+  - "[Open Hindsight](http://localhost:9999/) to see its memories, the names it found and the bank's settings."

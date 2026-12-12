@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: cataclysm-dda
+version: 2
+name: Cataclysm DDA
+summary: Survive after the end of the world in this deep roguelike.
+category: games
+tags: [games, roguelike, survival]
+description: "[Cataclysm: Dark Days Ahead](https://cataclysmdda.org) is an open source survival roguelike, drawn with tiles. Scavenge, craft, build cars and fight off zombies in a world that keeps going after the end."
+docs: https://cataclysmdda.org/
+features: [desktop-app]
+audience: {gamers: 80, developers: 20, creatives: 10}
+popularity: 28
+needs:
+  plan: any
+packages: [cataclysm-dda]
+open:
+  - app: org.cataclysmdda.CataclysmDDA
+health:
+  run: command -v cataclysm-tiles
+  timeout: 1m

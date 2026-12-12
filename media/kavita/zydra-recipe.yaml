@@ -1,0 +1,45 @@
+zydra-recipe: 2
+id: kavita
+name: Kavita reader
+summary: Read your manga, comics and ebooks in any browser, with your progress kept.
+category: media
+tags: [comics, manga, ebooks, reader]
+description: "[Kavita](https://www.kavitareader.com), an open source reading server for manga, comics and ebooks, with collections and reading lists."
+notes:
+  - Sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/kavita/credentials`.
+  - Two libraries are ready, Comics at `~/Comics` and Books at `~/Books`. Kavita watches both folders for new files.
+  - Publish port 5000 in Ports (Alt+I) to read on your tablet.
+docs: https://wiki.kavitareader.com/
+features: [self-hosted]
+audience: {gamers: 30, developers: 15, creatives: 45}
+popularity: 28
+needs:
+  plan: any
+tools: [nix, curl, jq, sqlite, nodejs]
+setup:
+  - nix build --no-link nixpkgs#kavita
+  - mkdir -p ~/apps/kavita/config ~/Comics ~/Books
+  - cd ~/apps/kavita/config && [ -e appsettings.json ] || { umask 077 && printf '{"TokenKey":"%s","Port":5000,"IpAddresses":"127.0.0.1"}\n' "$(head -c 64 /dev/urandom | base64 -w0)" > appsettings.json; }
+  # Relaunch after a failed create or a remove: give the first admin the new login (ASP.NET Identity v3 hash: PBKDF2-SHA512, 100000 rounds).
+  - printf '%s\n' 'const c = require("crypto"), s = c.randomBytes(16), h = Buffer.alloc(13); h[0] = 1; h.writeUInt32BE(2, 1); h.writeUInt32BE(1e5, 5); h.writeUInt32BE(16, 9);' 'console.log(Buffer.concat([h, s, c.pbkdf2Sync(process.env.ZYDRA_LOGIN_PASSWORD, s, 1e5, 32, "sha512")]).toString("base64"));' > ~/apps/kavita/zydra-hash.js
+  - printf '%s\n' "UPDATE AspNetUsers SET UserName = :u, NormalizedUserName = upper(:u), PasswordHash = :h, SecurityStamp = upper(hex(randomblob(16))), AccessFailedCount = 0, LockoutEnd = NULL" "WHERE Id = (SELECT ur.UserId FROM AspNetUserRoles ur JOIN AspNetRoles r ON r.Id = ur.RoleId WHERE r.Name = 'Admin' ORDER BY ur.UserId LIMIT 1);" > ~/apps/kavita/zydra-reset.sql
+  - 'db=~/apps/kavita/config/kavita.db; [ ! -f "$db" ] || { h=$(node ~/apps/kavita/zydra-hash.js) && sqlite3 -bail -cmd ".parameter set :u \"''$ZYDRA_LOGIN_USER''\"" -cmd ".parameter set :h \"''$h''\"" "$db" < ~/apps/kavita/zydra-reset.sql; }'
+  # Settings for the libraries create adds, matching the defaults of Kavita's own library form.
+  - printf '%s\n' '{"id":0,"folderWatching":true,"includeInDashboard":true,"includeInSearch":true,"manageCollections":false,"manageReadingLists":false,"allowScrobbling":true,"allowMetadataMatching":true,"enableMetadata":true,"removePrefixForSortName":false,"inheritWebLinksFromFirstChapter":false,"defaultLanguage":"","excludePatterns":[]}' > ~/apps/kavita/zydra-library.json
+login:
+  user: admin
+  create:
+    - 'A=http://127.0.0.1:5000/api; curl -sf $A/admin/exists | grep -qx true || curl -sf -o /dev/null -H "Content-Type: application/json" -d "{\"username\":\"$ZYDRA_LOGIN_USER\",\"password\":\"$ZYDRA_LOGIN_PASSWORD\"}" $A/Account/register'
+    # The libraries the first-run screen asks for: Comics (archives) at ~/Comics, Books (EPUB, PDF) at ~/Books.
+    - 'T=$(curl -sf -H "Content-Type: application/json" -d "{\"username\":\"$ZYDRA_LOGIN_USER\",\"password\":\"$ZYDRA_LOGIN_PASSWORD\"}" http://127.0.0.1:5000/api/Account/login | jq -er .token) && umask 077 && printf ''%s\n'' "$T" > ~/apps/kavita/zydra-token'
+    - 'A=http://127.0.0.1:5000/api; H="Authorization: Bearer $(cat ~/apps/kavita/zydra-token)"; L=$(curl -sf -H "$H" $A/Library/libraries) && for l in Comics:1:[1] Books:2:[2,3]; do IFS=: read -r n t g <<< "$l"; jq -e --arg n $n ''any(.[]; .name == $n)'' <<< "$L" >/dev/null || jq --arg n $n --argjson t $t --argjson g $g --arg f ~/$n ''.+{name:$n,type:$t,folders:[$f],fileGroupTypes:$g}'' ~/apps/kavita/zydra-library.json | curl -sf -o /dev/null -H "$H" --json @- $A/Library/create || exit 1; done'
+    - rm -f ~/apps/kavita/zydra-token
+services:
+  - name: kavita
+    run: cd ~/apps/kavita && TZDIR=/etc/zoneinfo TZ="${TZ:-UTC}" exec nix shell nixpkgs#kavita -c kavita
+    awake: false
+open:
+  - website: http://127.0.0.1:5000/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:5000/
+  timeout: 3m

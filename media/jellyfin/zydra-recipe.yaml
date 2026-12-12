@@ -1,0 +1,53 @@
+zydra-recipe: 2
+id: jellyfin
+version: 2
+name: Jellyfin
+summary: Your own streaming service for your videos and music, on your TV and phone.
+category: media
+tags: [media, video, music, streaming]
+description: "[Jellyfin](https://jellyfin.org) streams the videos, music and photos you put in `~/Videos`, `~/Music` and `~/Pictures`, to a browser or the Jellyfin apps."
+notes:
+  - Sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/jellyfin/credentials`.
+  - The launch adds `~/Videos`, `~/Music` and `~/Pictures` as libraries. Drop files in and they show up after a scan.
+  - Transcoding runs on the CPU.
+docs: https://jellyfin.org/docs/general/quick-start
+features: [self-hosted]
+audience: {gamers: 30, developers: 35, creatives: 40}
+popularity: 70
+needs:
+  plan: any
+  memory-mb: 1024
+  disk-mb: 2048
+packages: [jellyfin]
+tools: [curl, jq]
+login:
+  user: admin
+  create:
+    - 'J=http://127.0.0.1:8096; curl -fsS -o /dev/null -H "Content-Type: application/json" -d "{\"UICulture\":\"en-US\",\"MetadataCountryCode\":\"US\",\"PreferredMetadataLanguage\":\"en\"}" $J/Startup/Configuration && curl -fsS -o /dev/null $J/Startup/User && curl -fsS -o /dev/null -H "Content-Type: application/json" -d "{\"Name\":\"$ZYDRA_LOGIN_USER\",\"Password\":\"$ZYDRA_LOGIN_PASSWORD\"}" $J/Startup/User'
+    - 'J=http://127.0.0.1:8096; curl -fsS -o /dev/null -H "Content-Type: application/json" -d "{\"EnableRemoteAccess\":true}" $J/Startup/RemoteAccess && curl -fsS -o /dev/null -X POST $J/Startup/Complete'
+    - 'J=http://127.0.0.1:8096; A="MediaBrowser Client=\"Zydra\", Device=\"setup\", DeviceId=\"zydra-setup\", Version=\"1\""; T=$(curl -fsS -H "Authorization: $A" -H "Content-Type: application/json" -d "{\"Username\":\"$ZYDRA_LOGIN_USER\",\"Pw\":\"$ZYDRA_LOGIN_PASSWORD\"}" $J/Users/AuthenticateByName | jq -er .AccessToken) && umask 077 && printf "%s, Token=\"%s\"\n" "$A" "$T" > "$ZYDRA_DATA/cache/zydra-setup-auth"'
+    - 'J=http://127.0.0.1:8096; H="Authorization: $(cat "$ZYDRA_DATA/cache/zydra-setup-auth")"; for l in Videos:movies Music:music Pictures:homevideos; do n=${l%:*}; curl -fsS -H "$H" $J/Library/VirtualFolders | jq -e --arg n $n "any(.Name == \$n)" >/dev/null || curl -fsS -H "$H" -X POST "$J/Library/VirtualFolders?name=$n&collectionType=${l#*:}&paths=$HOME/$n&refreshLibrary=true" || exit 1; done'
+    - 'curl -fsS -o /dev/null -H "Authorization: $(cat "$ZYDRA_DATA/cache/zydra-setup-auth")" -X POST http://127.0.0.1:8096/Sessions/Logout; rm -f "$ZYDRA_DATA/cache/zydra-setup-auth"'
+ports:
+  # Jellyfin sets its port in its own settings, so this one is fixed.
+  - name: web
+    port: 8096
+    protocol: tcp
+    publish: web
+    fixed: true
+data: [config, data, cache, log]
+setup:
+  - mkdir -p ~/Videos ~/Music ~/Pictures
+  # A launch after remove keeps the data: reopen the startup API so create resets the first user to the new password.
+  - f="$ZYDRA_DATA/config/system.xml"; [ ! -f "$f" ] || sed -i 's|<IsStartupWizardCompleted>true</IsStartupWizardCompleted>|<IsStartupWizardCompleted>false</IsStartupWizardCompleted>|' "$f"
+services:
+  - name: jellyfin
+    dir: data
+    run: exec jellyfin --datadir "$ZYDRA_DATA/data" --configdir "$ZYDRA_DATA/config" --cachedir "$ZYDRA_DATA/cache" --logdir "$ZYDRA_DATA/log"
+    awake: false
+    health:
+      # /health answers 200 "Degraded" while Jellyfin still loads; wait for "Healthy".
+      run: curl -fsS http://127.0.0.1:8096/health | grep -qx Healthy
+      timeout: 3m
+open:
+  - website: http://127.0.0.1:8096/

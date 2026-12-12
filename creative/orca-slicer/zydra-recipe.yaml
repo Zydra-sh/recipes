@@ -1,0 +1,22 @@
+zydra-recipe: 2
+id: orca-slicer
+version: 2
+name: OrcaSlicer
+summary: Slice 3D models into print files for your 3D printer.
+category: creative
+tags: [3d-printing, slicer, cad]
+description: "[OrcaSlicer](https://github.com/SoftFever/OrcaSlicer) turns 3D models into G-code, with printer profiles for Bambu, Prusa, Creality, Voron and more."
+notes:
+  - Send the file to your printer from your own computer.
+docs: https://github.com/SoftFever/OrcaSlicer/wiki
+features: [gpu, desktop-app]
+audience: {gamers: 10, developers: 40, creatives: 60}
+popularity: 40
+needs:
+  plan: gpu
+packages: [orca-slicer]
+open:
+  - app: com.orcaslicer.OrcaSlicer
+health:
+  run: command -v orca-slicer
+  timeout: 1m

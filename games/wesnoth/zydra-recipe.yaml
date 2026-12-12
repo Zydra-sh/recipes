@@ -1,0 +1,22 @@
+zydra-recipe: 2
+id: wesnoth
+version: 2
+name: Battle for Wesnoth
+summary: Turn-based fantasy strategy with long campaigns and multiplayer.
+category: games
+tags: [games, strategy]
+description: A free and open source turn-based strategy game on a hex map, with fantasy factions and many single-player campaigns.
+notes:
+  - For your group's own multiplayer lobby, launch the Wesnoth server recipe too.
+docs: https://wiki.wesnoth.org/
+features: [desktop-app]
+audience: {gamers: 80, developers: 15, creatives: 15}
+popularity: 40
+needs:
+  plan: any
+packages: [wesnoth]
+open:
+  - app: org.wesnoth.Wesnoth
+health:
+  run: command -v wesnoth
+  timeout: 1m

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<!-- Zydra's own drawing for the Craft Anything recipe: a page being studied under a lens. Craft Anything's raven icon is an ArtCraft brand asset outside its MIT/Apache-2.0 licence, so the catalog does not use it. -->
+<rect x="2" y="2" width="60" height="60" rx="13" fill="#2d5fd8"/>
+<rect x="11" y="12" width="30" height="36" rx="3" fill="#f2f1ee"/>
+<rect x="16" y="19" width="20" height="3" rx="1.5" fill="#2d5fd8"/>
+<rect x="16" y="26" width="14" height="3" rx="1.5" fill="#9db4ee"/>
+<rect x="16" y="33" width="17" height="3" rx="1.5" fill="#9db4ee"/>
+<circle cx="40" cy="38" r="10" fill="none" stroke="#101014" stroke-width="4"/>
+<path d="M47 45l8 8" stroke="#101014" stroke-width="5" stroke-linecap="round"/>
+</svg>

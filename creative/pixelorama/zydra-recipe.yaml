@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: pixelorama
+version: 2
+name: Pixelorama
+summary: Draw and animate pixel art for games, with layers, frames and palettes.
+category: creative
+tags: [art, pixel-art, gamedev]
+description: "[Pixelorama](https://pixelorama.org) is a free, open-source pixel art editor made with Godot. It also does tilemaps."
+docs: https://pixelorama.org/
+features: [desktop-app]
+audience: {gamers: 40, developers: 20, creatives: 80}
+popularity: 35
+needs:
+  plan: any
+packages: [pixelorama]
+open:
+  - app: com.orama_interactive.Pixelorama
+health:
+  run: command -v pixelorama
+  timeout: 1m

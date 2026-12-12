@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: supertuxkart
+version: 2
+name: SuperTuxKart
+summary: Race karts against the computer in the free SuperTuxKart.
+category: games
+tags: [games, racing, gpu]
+description: The free and open source kart racer starring Tux, with a story mode, battle arenas and soccer.
+docs: https://supertuxkart.net/Main_Page
+features: [gpu, desktop-app]
+audience: {gamers: 85, developers: 10, creatives: 10}
+popularity: 50
+needs:
+  plan: gpu
+packages: [supertuxkart]
+open:
+  - app: supertuxkart
+health:
+  run: command -v supertuxkart
+  timeout: 1m

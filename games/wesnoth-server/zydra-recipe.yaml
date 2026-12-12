@@ -1,0 +1,39 @@
+zydra-recipe: 2
+id: wesnoth-server
+version: 2
+name: Wesnoth server
+summary: Your own Battle for Wesnoth multiplayer lobby. With a plan, friends join at its own address.
+category: games
+tags: [wesnoth, game-server, strategy]
+description: A Battle for Wesnoth multiplayer server (wesnothd 1.18), so your group has its own lobby.
+notes:
+  - In Wesnoth, friends choose Multiplayer, Join Server and type the address and port Zydra shows.
+docs: https://wiki.wesnoth.org/ServerAdministration
+features: [game-server, always-on]
+audience: {gamers: 80, developers: 20, creatives: 10}
+popularity: 25
+needs:
+  plan: any
+  memory-mb: 128
+  disk-mb: 1100
+packages: [wesnoth]
+ports:
+  - name: game
+    port: 15000
+    protocol: tcp
+    publish: game
+data: [server]
+files:
+  - path: server/wesnothd.cfg
+    text: "fifo_path=\"${ZYDRA_DATA}/server/socket\"\n"
+    replace: false
+services:
+  - name: server
+    dir: data/server
+    run: exec wesnothd -c "$ZYDRA_DATA/server/wesnothd.cfg" -p "$PORT_GAME"
+    awake: true
+    health:
+      tcp: game
+      timeout: 2m
+open:
+  - terminal: tail -n 40 -F ~/.local/state/zydra/recipes/wesnoth-server/server.log

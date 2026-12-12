@@ -1,0 +1,28 @@
+zydra-recipe: 1
+id: tiddlywiki
+name: TiddlyWiki
+summary: A personal wiki of small linked notes that saves as you type.
+category: self-hosted
+tags: [wiki, notes]
+description: A personal wiki and notebook made of small linked notes called tiddlers. The whole wiki is one folder, `~/apps/tiddlywiki`.
+notes:
+  - Publish port 8093 in Ports (Alt+I) as private to use it from anywhere.
+docs: https://tiddlywiki.com/#WebServer
+features: [self-hosted]
+audience: {gamers: 5, developers: 55, creatives: 45}
+popularity: 35
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#tiddlywiki
+  - '[ -d ~/apps/tiddlywiki ] || nix shell nixpkgs#tiddlywiki -c tiddlywiki ~/apps/tiddlywiki --init server'
+services:
+  - name: wiki
+    run: exec nix shell nixpkgs#tiddlywiki -c tiddlywiki "$HOME/apps/tiddlywiki" --listen host=127.0.0.1 port=8093
+    awake: false
+open:
+  - website: http://127.0.0.1:8093/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8093/
+  timeout: 2m

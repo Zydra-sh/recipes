@@ -1,0 +1,31 @@
+zydra-recipe: 1
+id: static-page
+name: Web page
+summary: A simple web page you can edit in your desktop. With a plan, publish it with its own link.
+category: self-hosted
+tags: [website, publish, starter]
+description: A small Node.js web server for the folder `~/site`. Change the files, or ask an agent in your desktop to, then reload the page.
+notes:
+  - Setup writes a first `~/site/index.html` only when there is none, so your page is never overwritten.
+  - To publish it, press Alt+I for Ports, pick port 8080, press Space to publish it privately, then v to make it public.
+  - Zydra asks you to confirm before anything goes public, and gives the page its own address on zydra.page.
+docs: https://zydra.sh/faq
+features: [hosting]
+audience: {gamers: 5, developers: 70, creatives: 45}
+popularity: 75
+needs:
+  plan: any
+tools: [nodejs, curl]
+setup:
+  - mkdir -p ~/site && [ -e ~/site/index.html ] || printf '%s\n' '<!doctype html><meta charset=utf-8><title>My page</title><h1>Hello from my Zydra desktop</h1><p>Change this page in ~/site/index.html, then reload.</p>' > ~/site/index.html
+services:
+  # Serves ~/site on port 8080 of this desktop only. Folders show their
+  # index.html; nothing outside ~/site is served.
+  - name: web
+    run: node -e "let R=require,f=R('fs'),p=R('path'),r=p.resolve('site'),t={html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg'};R('http').createServer((q,s)=>{let x=p.join(r,new URL(q.url,'http://h').pathname);if(x.endsWith('/'))x+='index.html';if(x.indexOf(r+'/'))x='';f.readFile(x,(e,d)=>{s.writeHead(e?404:200,{'content-type':t[p.extname(x).slice(1)]||'text/plain'});s.end(e?'Not found':d)})}).listen(8080,'127.0.0.1')"
+    awake: false
+open:
+  - website: http://127.0.0.1:8080/
+health:
+  run: curl -sf --retry 10 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8080/
+  timeout: 30s

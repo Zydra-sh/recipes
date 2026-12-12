@@ -1,0 +1,25 @@
+zydra-recipe: 2
+id: dolphin-emu
+version: 2
+name: Dolphin
+summary: Play the GameCube and Wii games you own, drawn on the GPU.
+category: games
+tags: [games, emulation, retro, gpu]
+description: "[Dolphin](https://dolphin-emu.org) emulates the GameCube and Wii, often at a higher resolution than the consoles had."
+notes:
+  - Zydra ships no games. Put your game files in `~/ROMs/dolphin` and add that folder in Dolphin's settings, under Paths.
+  - Heavy games may run slowly on the shared GPU.
+docs: https://dolphin-emu.org/docs/guides/
+features: [gpu, desktop-app]
+audience: {gamers: 90, developers: 10, creatives: 10}
+popularity: 55
+needs:
+  plan: gpu
+packages: [dolphin-emu]
+setup:
+  - mkdir -p ~/ROMs/dolphin
+open:
+  - app: dolphin-emu
+health:
+  run: command -v dolphin-emu
+  timeout: 1m

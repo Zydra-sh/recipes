@@ -1,0 +1,29 @@
+zydra-recipe: 2
+id: mindustry-server
+name: Mindustry server
+summary: A Mindustry factory defence server for friends on your tailnet.
+category: games
+tags: [mindustry, game-server, strategy]
+description: A dedicated [Mindustry](https://mindustrygame.github.io) server, so friends can build factories and defend them together. It hosts a random map when it starts.
+notes:
+  - Mindustry needs UDP, and Zydra opens only TCP ports for now. Friends join over Tailscale instead, at this desktop's tailnet name, port `6567`.
+  - The console window takes server commands such as `help`, `host`, `maps` and `gameover`.
+  - The Mindustry recipe in this desktop joins at `127.0.0.1`.
+docs: https://mindustrygame.github.io/wiki/servers/
+features: [game-server, always-on]
+audience: {gamers: 85, developers: 25, creatives: 10}
+popularity: 35
+needs:
+  plan: any
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#mindustry-server
+  - mkdir -p ~/apps/mindustry-server
+services:
+  - name: server
+    run: cd ~/apps/mindustry-server && exec nix shell nixpkgs#mindustry-server -c mindustry-server host
+    awake: true
+    console: true
+health:
+  run: exec 3<>/dev/tcp/127.0.0.1/6567
+  timeout: 3m

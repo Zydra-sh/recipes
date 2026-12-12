@@ -1,0 +1,36 @@
+zydra-recipe: 2
+id: syncthing
+name: Syncthing
+summary: Keep folders in sync between this desktop and your phone or computer, with no cloud.
+category: network
+tags: [sync, files, backup]
+description: "[Syncthing](https://syncthing.net) syncs folders between your devices directly and encrypted, with no cloud in the middle. It works from inside Zydra through Syncthing's relays."
+notes:
+  - "Sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/syncthing/credentials`."
+  - The web page shows this desktop's device ID. Add it on your other devices, then share folders.
+  - "`~/Sync` is the default folder. Anonymous usage reporting is off; turn it on in Settings if you like."
+docs: https://docs.syncthing.net/intro/getting-started.html
+features: [always-on, self-hosted]
+audience: {gamers: 10, developers: 60, creatives: 35}
+popularity: 50
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#syncthing
+  - mkdir -p ~/apps/syncthing ~/Sync
+  - printf '%s' "$ZYDRA_LOGIN_PASSWORD" | nix shell nixpkgs#syncthing -c syncthing generate --home="$HOME/apps/syncthing" --no-port-probing --gui-user="$ZYDRA_LOGIN_USER" --gui-password=-
+  - sed -i 's|<urAccepted>[^<]*</urAccepted>|<urAccepted>-1</urAccepted>|' ~/apps/syncthing/config.xml
+login:
+  user: admin
+  create:
+    - 'K=$(awk -F"[<>]" "/<apikey>/{print \$3; exit}" ~/apps/syncthing/config.xml); curl -sf -o /dev/null -H "X-API-Key: $K" http://127.0.0.1:8384/rest/config/folders/default || curl -sf -X PUT -H "X-API-Key: $K" -H "Content-Type: application/json" -d "{\"id\":\"default\",\"label\":\"Default Folder\",\"path\":\"$HOME/Sync\"}" http://127.0.0.1:8384/rest/config/folders/default'
+services:
+  - name: syncthing
+    run: exec nix shell nixpkgs#syncthing -c syncthing serve --home="$HOME/apps/syncthing" --gui-address=127.0.0.1:8384 --no-browser
+    awake: true
+open:
+  - website: http://127.0.0.1:8384/
+health:
+  run: curl -s -o /dev/null http://127.0.0.1:8384/
+  timeout: 2m

@@ -1,0 +1,55 @@
+zydra-recipe: 1
+id: uptime-kuma
+name: Uptime Kuma
+summary: Watch your websites and get told when one goes down, with status pages to share.
+category: self-hosted
+tags: [monitoring, status-page, alerts]
+description: Uptime Kuma checks your websites and services and tells you when one goes down, by email, Telegram, Discord, ntfy and many more.
+notes:
+  - You sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/uptime-kuma/credentials`.
+  - Publish port 3001 in Ports (Alt+I) to share a status page.
+docs: https://github.com/louislam/uptime-kuma/wiki
+features: [always-on, self-hosted]
+audience: {gamers: 5, developers: 75, creatives: 10}
+popularity: 50
+needs:
+  plan: any
+tools: [nix, curl, nodejs]
+setup:
+  - nix build --no-link nixpkgs#uptime-kuma
+  - mkdir -p ~/apps/uptime-kuma
+  - test -s ~/apps/uptime-kuma/db-config.json || printf '{"type":"sqlite"}\n' > ~/apps/uptime-kuma/db-config.json
+  - >-
+    printf '%s\n' 'const R = require("module").createRequire(process.cwd() + "/"); const { io } = R("socket.io-client");'
+    'const U = process.env.ZYDRA_LOGIN_USER, P = process.env.ZYDRA_LOGIN_PASSWORD;'
+    'const fail = (m) => { console.error("uptime-kuma login: " + m); process.exit(1); };'
+    'const s = io("http://127.0.0.1:3001", { reconnection: false, timeout: 20000 });'
+    > ~/apps/uptime-kuma/zydra-login.js
+  - >-
+    printf '%s\n' 's.on("connect_error", (e) => fail("cannot connect: " + e.message));'
+    'const check = () => s.emit("login", { username: U, password: P, token: "" }, (r) => {'
+    '  if (!r.ok && !r.tokenRequired) fail("sign-in check failed: " + r.msg); s.close(); process.exit(0); });'
+    >> ~/apps/uptime-kuma/zydra-login.js
+  - >-
+    printf '%s\n' 'const reset = async () => { const hash = await R("./server/password-hash").generate(P);'
+    '  const { DatabaseSync } = R("node:sqlite"); const db = new DatabaseSync(process.env.HOME + "/apps/uptime-kuma/kuma.db");'
+    '  db.prepare("UPDATE user SET username = ?, password = ?, active = 1 WHERE id = (SELECT MIN(id) FROM user)").run(U, hash); db.close(); check(); };'
+    >> ~/apps/uptime-kuma/zydra-login.js
+  - >-
+    printf '%s\n' 's.on("connect", () => s.emit("needSetup", (need) => need'
+    '  ? s.emit("setup", U, P, (r) => r.ok ? check() : fail("setup failed: " + r.msg))'
+    '  : reset().catch((e) => fail(e.message))));'
+    >> ~/apps/uptime-kuma/zydra-login.js
+login:
+  user: admin
+  create:
+    - cd "$(nix build --no-link --print-out-paths nixpkgs#uptime-kuma)/lib/node_modules/uptime-kuma" && node ~/apps/uptime-kuma/zydra-login.js
+services:
+  - name: kuma
+    run: UPTIME_KUMA_HOST=127.0.0.1 UPTIME_KUMA_PORT=3001 DATA_DIR="$HOME/apps/uptime-kuma/" exec nix shell nixpkgs#uptime-kuma -c uptime-kuma-server
+    awake: true
+open:
+  - website: http://127.0.0.1:3001/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:3001/api/entry-page
+  timeout: 3m

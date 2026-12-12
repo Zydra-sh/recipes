@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: libresprite
+version: 2
+name: LibreSprite
+summary: Draw and animate sprites frame by frame, and export sprite sheets.
+category: creative
+tags: [art, pixel-art, animation]
+description: LibreSprite, a free fork of Aseprite, for pixel art and sprite animation with onion skin and sprite sheets.
+docs: https://libresprite.github.io/
+features: [desktop-app]
+audience: {gamers: 45, developers: 20, creatives: 70}
+popularity: 35
+needs:
+  plan: any
+packages: [libresprite]
+open:
+  - app: libresprite
+health:
+  run: command -v libresprite
+  timeout: 1m

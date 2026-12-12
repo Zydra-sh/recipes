@@ -1,0 +1,5 @@
+# The recipe checker's workspace, exported from Zydra (see SOURCE). Edition
+# 2024 as Zydra's backend, whose resolver this is.
+[workspace]
+resolver = "3"
+members = ["backend/recipe", "backend/creds"]

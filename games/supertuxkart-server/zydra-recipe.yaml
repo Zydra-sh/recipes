@@ -1,0 +1,29 @@
+zydra-recipe: 2
+id: supertuxkart-server
+name: SuperTuxKart server
+summary: Kart races with your friends on your own server, joined over your tailnet.
+category: games
+tags: [supertuxkart, game-server, racing]
+description: A SuperTuxKart network server, so your group races on its own server.
+notes:
+  - "SuperTuxKart talks over UDP and the Ports panel opens only TCP for now, so friends join through [Tailscale](https://tailscale.com): share this desktop on your tailnet."
+  - In SuperTuxKart, friends choose Online, Enter server address, and type the desktop's tailnet name with port `2759`.
+  - The console window takes server commands such as `help`, `kick` and `listpeers`.
+docs: https://supertuxkart.net/Networking
+features: [game-server, always-on]
+audience: {gamers: 85, developers: 20, creatives: 5}
+popularity: 30
+needs:
+  plan: any
+tools: [nix]
+setup:
+  - nix build --no-link nixpkgs#supertuxkart
+  - mkdir -p ~/apps/supertuxkart-server
+services:
+  - name: server
+    run: cd ~/apps/supertuxkart-server && exec nix shell nixpkgs#supertuxkart -c supertuxkart --lan-server="SuperTuxKart in Zydra" --port=2759 --network-console
+    awake: true
+    console: true
+health:
+  run: ss -Hlun 'sport = :2759' | awk 'END {exit NR == 0}'
+  timeout: 3m

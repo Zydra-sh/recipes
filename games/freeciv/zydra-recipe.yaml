@@ -1,0 +1,20 @@
+zydra-recipe: 2
+id: freeciv
+version: 2
+name: Freeciv
+summary: Build a civilisation from the stone age to space flight, turn by turn.
+category: games
+tags: [games, strategy, freeciv]
+description: "[Freeciv](https://www.freeciv.org), the open source game in the style of Civilization. Play against the computer, or join a game on the Freeciv server recipe."
+docs: https://freeciv.fandom.com/wiki/Getting_Started
+features: [desktop-app]
+audience: {gamers: 80, developers: 20, creatives: 15}
+popularity: 35
+needs:
+  plan: any
+packages: [freeciv]
+open:
+  - app: org.freeciv.gtk322
+health:
+  run: command -v freeciv-gtk3.22
+  timeout: 1m

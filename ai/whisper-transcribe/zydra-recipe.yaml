@@ -1,0 +1,29 @@
+zydra-recipe: 2
+id: whisper-transcribe
+name: Speech to text
+summary: Turn recordings into text with Whisper, on the CPU inside your desktop; nothing leaves it.
+category: ai
+tags: [whisper, speech, transcription, ai, private]
+description: Speech to text with [whisper.cpp](https://github.com/ggml-org/whisper.cpp) and its English base model (148 MB, MIT). Pick an audio or video file on the page and get its text.
+notes:
+  - It runs on the CPU, faster than real time for this model.
+  - Scripts can post files to `http://127.0.0.1:8102/inference`.
+docs: https://github.com/ggml-org/whisper.cpp/tree/master/examples/server
+features: [local-ai, self-hosted]
+audience: {gamers: 10, developers: 60, creatives: 55}
+popularity: 55
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#whisper-cpp nixpkgs#ffmpeg
+  - mkdir -p ~/apps/whisper-transcribe && cd ~/apps/whisper-transcribe && [ -e ggml-base.en.bin ] || { rev=5359861c739e955e79d9a303bcbc70fb988958b1; curl -fL --retry 3 -o model.part "https://huggingface.co/ggerganov/whisper.cpp/resolve/$rev/ggml-base.en.bin" && echo 'a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002  model.part' | sha256sum -c - && mv model.part ggml-base.en.bin; }
+services:
+  - name: whisper
+    run: cd ~/apps/whisper-transcribe && exec nix shell nixpkgs#whisper-cpp nixpkgs#ffmpeg -c whisper-server -m "$HOME/apps/whisper-transcribe/ggml-base.en.bin" --host 127.0.0.1 --port 8102 --convert -t 4
+    awake: false
+open:
+  - website: http://127.0.0.1:8102/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8102/
+  timeout: 3m

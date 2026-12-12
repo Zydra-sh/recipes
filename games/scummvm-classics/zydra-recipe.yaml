@@ -1,0 +1,25 @@
+zydra-recipe: 2
+id: scummvm-classics
+name: ScummVM classics
+summary: Play Beneath a Steel Sky and Flight of the Amazon Queen, two free classic adventures.
+category: games
+tags: [games, adventure, retro, scummvm]
+description: "[ScummVM](https://www.scummvm.org) with two classic adventure games their makers give away: Beneath a Steel Sky (CD version) and Flight of the Amazon Queen. Your own games from GOG or old CDs work too."
+notes:
+  - In ScummVM press Mass Add and pick `~/games/scummvm`. Both games appear in the list.
+docs: https://docs.scummvm.org/en/latest/
+features: [timeline]
+audience: {gamers: 70, developers: 20, creatives: 30}
+popularity: 35
+needs:
+  plan: any
+tools: [nix, curl, unzip]
+setup:
+  - nix build --no-link nixpkgs#scummvm
+  - mkdir -p ~/games/scummvm && cd ~/games/scummvm && [ -d bass ] || { curl -fL --retry 3 -o bass.zip "https://downloads.scummvm.org/frs/extras/Beneath%20a%20Steel%20Sky/bass-cd-1.2.zip" && echo '53209b9400eab6fd7fa71518b2f357c8de75cfeaa5ba57024575ab79cc974593  bass.zip' | sha256sum -c - && unzip -q -d bass bass.zip && rm bass.zip; }
+  - cd ~/games/scummvm && [ -d fotaq ] || { curl -fL --retry 3 -o fotaq.zip "https://downloads.scummvm.org/frs/extras/Flight%20of%20the%20Amazon%20Queen/FOTAQ_Floppy.zip" && echo '2e59de85f708cdb32bf85c85b394ac091c05f7647e856b71f5b3ae73fde761e0  fotaq.zip' | sha256sum -c - && unzip -q -d fotaq fotaq.zip && rm fotaq.zip; }
+open:
+  - terminal: exec nix run nixpkgs#scummvm
+health:
+  run: test -d ~/games/scummvm/bass && test -d ~/games/scummvm/fotaq && nix build --no-link nixpkgs#scummvm
+  timeout: 2m

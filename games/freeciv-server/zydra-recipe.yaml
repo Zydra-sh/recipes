@@ -1,0 +1,35 @@
+zydra-recipe: 2
+id: freeciv-server
+version: 2
+name: Freeciv server
+summary: A Civilization-style strategy game server that keeps your game going for days.
+category: games
+tags: [freeciv, game-server, strategy]
+description: "[Freeciv](https://www.freeciv.org) is a free strategy game in the style of Civilization. This runs its server, so a group of friends can play one game turn by turn over days."
+notes:
+  - Once players have connected, someone types `start` in the console or in the game.
+  - In the Freeciv client, friends choose **Connect to Network Game** and enter the address and port Zydra shows.
+docs: https://freeciv.fandom.com/wiki/Server_Manual
+features: [game-server, always-on]
+audience: {gamers: 70, developers: 20, creatives: 10}
+popularity: 40
+needs:
+  plan: any
+  memory-mb: 256
+  disk-mb: 200
+packages: [freeciv]
+ports:
+  - name: game
+    port: 5556
+    protocol: tcp
+    publish: game
+data: [saves]
+services:
+  - name: server
+    dir: data
+    run: exec freeciv-server --port "$PORT_GAME" --saves "$ZYDRA_DATA/saves"
+    awake: true
+    console: true
+    health:
+      tcp: game
+      timeout: 2m

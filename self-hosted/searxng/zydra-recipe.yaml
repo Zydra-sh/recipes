@@ -1,0 +1,28 @@
+zydra-recipe: 1
+id: searxng
+name: SearXNG search
+summary: A private search page that asks many engines at once and keeps no history.
+category: self-hosted
+tags: [search, privacy]
+description: A metasearch page you run yourself. Set it as your browser's search engine and your searches stop going to one company with your history attached.
+notes:
+  - Publish port 8888 in Ports (Alt+I) as private, then add its address as a search engine in your browser.
+docs: https://docs.searxng.org/
+features: [self-hosted]
+audience: {gamers: 5, developers: 60, creatives: 15}
+popularity: 50
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#searxng
+  - mkdir -p ~/apps/searxng && cd ~/apps/searxng && [ -s key ] || { umask 077 && od -An -N32 -tx1 /dev/urandom | tr -d ' \n' > key; }
+services:
+  - name: searxng
+    run: SEARXNG_SECRET="$(cat ~/apps/searxng/key)" SEARXNG_BIND_ADDRESS=127.0.0.1 SEARXNG_PORT=8888 exec nix shell nixpkgs#searxng -c searxng-run
+    awake: false
+open:
+  - website: http://127.0.0.1:8888/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8888/healthz
+  timeout: 2m

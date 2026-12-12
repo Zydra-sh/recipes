@@ -1,0 +1,24 @@
+zydra-recipe: 2
+id: ppsspp
+version: 2
+name: PPSSPP
+summary: Play the PSP games you own, with the GPU drawing them.
+category: games
+tags: [games, emulation, retro, gpu]
+description: "[PPSSPP](https://www.ppsspp.org), the open-source PSP emulator, drawing through OpenGL."
+notes:
+  - Put your game files (ISO or CSO) in `~/ROMs/psp` and open them from PPSSPP. Zydra ships no games.
+docs: https://www.ppsspp.org/docs/
+features: [gpu, desktop-app]
+audience: {gamers: 90, developers: 10, creatives: 10}
+popularity: 50
+needs:
+  plan: gpu
+packages: [ppsspp]
+setup:
+  - mkdir -p ~/ROMs/psp
+open:
+  - app: ppsspp
+health:
+  run: command -v ppsspp
+  timeout: 1m

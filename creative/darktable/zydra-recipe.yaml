@@ -1,0 +1,23 @@
+zydra-recipe: 2
+id: darktable
+version: 2
+name: darktable
+summary: Develop your camera raw photos with a non-destructive darkroom.
+category: creative
+tags: [photo, raw, art]
+description: "[darktable](https://www.darktable.org) is an open source Lightroom alternative: it keeps a library of your shots and develops raw files from most cameras."
+notes:
+  - Put photos in `~/Pictures` to import them.
+docs: https://docs.darktable.org/
+features: [desktop-app]
+audience: {gamers: 5, developers: 10, creatives: 85}
+popularity: 45
+needs:
+  memory-mb: 4096
+  plan: any
+packages: [darktable]
+open:
+  - app: org.darktable.darktable
+health:
+  run: command -v darktable
+  timeout: 1m

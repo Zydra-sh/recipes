@@ -1,0 +1,30 @@
+zydra-recipe: 2
+id: local-llm
+name: Private chat AI
+summary: A chat AI that runs on the CPU inside your desktop; nothing you type leaves it.
+category: ai
+tags: [llm, ai, chat, private, llama-cpp]
+description: Qwen3 1.7B (Apache 2.0, a 1.3 GB model) on [llama.cpp](https://github.com/ggml-org/llama.cpp), with a chat page and an OpenAI-style API at `http://127.0.0.1:8099/v1` for your scripts.
+notes:
+  - It runs on the CPU at about 10 to 20 words a second. Zydra's GPU does not run AI models yet.
+docs: https://github.com/ggml-org/llama.cpp/tree/master/tools/server
+features: [local-ai, self-hosted]
+audience: {gamers: 20, developers: 80, creatives: 30}
+popularity: 80
+needs:
+  memory-mb: 2560
+  disk-mb: 1536
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#llama-cpp
+  - mkdir -p ~/apps/local-llm && cd ~/apps/local-llm && [ -e Qwen3-1.7B-Q4_K_M.gguf ] || { rev=daeb8e2d528a760970442092f6bf1e55c3b659eb; curl -fL --retry 3 -o model.part "https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/resolve/$rev/Qwen3-1.7B-Q4_K_M.gguf" && echo 'd2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5  model.part' | sha256sum -c - && mv model.part Qwen3-1.7B-Q4_K_M.gguf; }
+services:
+  - name: llama
+    run: exec nix shell nixpkgs#llama-cpp -c llama-server -m "$HOME/apps/local-llm/Qwen3-1.7B-Q4_K_M.gguf" --host 127.0.0.1 --port 8099 -c 8192 -t 4 --jinja
+    awake: false
+open:
+  - website: http://127.0.0.1:8099/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:8099/health
+  timeout: 5m

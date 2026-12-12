@@ -1,0 +1,40 @@
+zydra-recipe: 1
+id: grafana-monitoring
+name: Grafana dashboards
+summary: Live dashboards of your desktop with Grafana and Prometheus, ready for your own services.
+category: self-hosted
+tags: [monitoring, dashboards, grafana, prometheus]
+description: Grafana with Prometheus and the node exporter, charting this desktop's CPU, memory, disk and network. Add your own services to the same dashboards.
+notes:
+  - Sign in as `admin` with the password Zydra shows once after launch, kept in `~/.config/zydra/recipes/grafana-monitoring/credentials`.
+  - Prometheus is already a data source. Import dashboard `1860` (Node Exporter Full) from **Dashboards**, **New**, **Import**.
+docs: https://grafana.com/docs/grafana/latest/getting-started/
+features: [self-hosted]
+audience: {gamers: 10, developers: 85, creatives: 15}
+popularity: 50
+needs:
+  plan: any
+tools: [nix, curl]
+setup:
+  - nix build --no-link nixpkgs#grafana nixpkgs#prometheus nixpkgs#prometheus-node-exporter
+  - mkdir -p ~/apps/grafana-monitoring/grafana/provisioning/datasources ~/apps/grafana-monitoring/prometheus && cd ~/apps/grafana-monitoring && [ -e prometheus.yml ] || printf '%s\n' '{"global":{"scrape_interval":"15s"},"scrape_configs":[{"job_name":"desktop","static_configs":[{"targets":["127.0.0.1:9100"]}]}]}' > prometheus.yml
+  - cd ~/apps/grafana-monitoring/grafana/provisioning/datasources && [ -e prometheus.yml ] || printf '%s\n' '{"apiVersion":1,"datasources":[{"name":"Prometheus","type":"prometheus","url":"http://127.0.0.1:9090","isDefault":true}]}' > prometheus.yml
+login:
+  user: admin
+  create:
+    - G=$(nix build --no-link --print-out-paths nixpkgs#grafana) && cd ~/apps/grafana-monitoring/grafana && printf '%s\n' "$ZYDRA_LOGIN_PASSWORD" | GF_PATHS_DATA="$PWD/data" GF_PATHS_LOGS="$PWD/logs" GF_PATHS_PLUGINS="$PWD/plugins" GF_PATHS_PROVISIONING="$PWD/provisioning" "$G/bin/grafana" cli --homepath "$G/share/grafana" admin reset-admin-password --password-from-stdin
+services:
+  - name: node-exporter
+    run: exec nix shell nixpkgs#prometheus-node-exporter -c node_exporter --web.listen-address=127.0.0.1:9100
+    awake: false
+  - name: prometheus
+    run: cd ~/apps/grafana-monitoring && exec nix shell nixpkgs#prometheus -c prometheus --config.file=prometheus.yml --storage.tsdb.path=prometheus --web.listen-address=127.0.0.1:9090
+    awake: false
+  - name: grafana
+    run: G=$(nix build --no-link --print-out-paths nixpkgs#grafana) && cd ~/apps/grafana-monitoring/grafana && GF_PATHS_DATA="$PWD/data" GF_PATHS_LOGS="$PWD/logs" GF_PATHS_PLUGINS="$PWD/plugins" GF_PATHS_PROVISIONING="$PWD/provisioning" GF_SERVER_HTTP_ADDR=127.0.0.1 GF_SERVER_HTTP_PORT=3005 GF_ANALYTICS_REPORTING_ENABLED=false GF_PLUGINS_PREINSTALL_DISABLED=true exec "$G/bin/grafana" server --homepath "$G/share/grafana"
+    awake: false
+open:
+  - website: http://127.0.0.1:3005/
+health:
+  run: curl -sf -o /dev/null http://127.0.0.1:3005/api/health && curl -sf -o /dev/null http://127.0.0.1:9090/-/ready && curl -sf -o /dev/null http://127.0.0.1:9100/metrics
+  timeout: 3m

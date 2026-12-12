@@ -1,0 +1,43 @@
+zydra-recipe: 2
+id: luanti-server
+version: 2
+name: Luanti server
+summary: A Luanti voxel world that stays up, with Minetest Game, for friends on your tailnet.
+category: games
+tags: [luanti, minetest, game-server, voxel]
+description: A [Luanti](https://www.luanti.org) server, formerly Minetest, running Minetest Game 5.8.0.
+notes:
+  - Luanti talks over UDP and Zydra opens only TCP game ports for now, so the port stays inside the desktop.
+  - Friends join through Tailscale at this desktop's tailnet name, or from the Luanti recipe in this desktop at `127.0.0.1`.
+docs: https://docs.luanti.org/for-server-hosts/setup/
+features: [game-server, always-on]
+audience: {gamers: 75, developers: 20, creatives: 20}
+popularity: 30
+needs:
+  plan: any
+  memory-mb: 512
+  disk-mb: 600
+packages: [luanti-server]
+downloads:
+  - name: minetest-game
+    url: https://github.com/luanti-org/minetest_game/archive/refs/tags/5.8.0.zip
+    sha256: f8ffdcb9cc385648fc30caf42f7f4249dc9ab284c9ca46e06c482133f7dbcf32
+    unpack: zip
+ports:
+  - name: game
+    port: 30000
+    protocol: udp
+    publish: none
+data: [games, worlds]
+setup:
+  - ln -sfn "$ZYDRA_FILES"/minetest-game/minetest_game-5.8.0 "$ZYDRA_DATA/games/minetest_game"
+services:
+  - name: server
+    dir: data
+    run: LUANTI_GAME_PATH="$ZYDRA_DATA/games" MINETEST_GAME_PATH="$ZYDRA_DATA/games" exec luantiserver --gameid minetest --world "$ZYDRA_DATA/worlds/world" --port "$PORT_GAME"
+    awake: true
+    health:
+      run: ss -Hlun "sport = :$PORT_GAME" | awk 'END {exit NR == 0}'
+      timeout: 3m
+open:
+  - terminal: tail -n 40 -F ~/.local/state/zydra/recipes/luanti-server/server.log

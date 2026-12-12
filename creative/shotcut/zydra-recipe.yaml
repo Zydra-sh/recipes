@@ -1,0 +1,23 @@
+zydra-recipe: 2
+id: shotcut
+version: 2
+name: Shotcut
+summary: Edit videos on a timeline with filters and transitions, right in your desktop.
+category: creative
+tags: [video, editing]
+description: A free and open source video editor with a timeline, filters and transitions. Export for YouTube or social posts.
+notes:
+  - Rendering and export run on the CPU, so long videos take a while.
+docs: https://shotcut.org/tutorials/
+features: [desktop-app]
+audience: {gamers: 15, developers: 10, creatives: 85}
+popularity: 45
+needs:
+  memory-mb: 4096
+  plan: any
+packages: [shotcut]
+open:
+  - app: org.shotcut.Shotcut
+health:
+  run: command -v shotcut
+  timeout: 1m

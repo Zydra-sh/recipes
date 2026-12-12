@@ -1,0 +1,53 @@
+zydra-recipe: 2
+id: minecraft-vanilla
+version: 2
+name: Minecraft server (vanilla)
+summary: The plain Minecraft Java server from Mojang. With a plan, friends join. Launching accepts the Minecraft EULA.
+category: games
+tags: [minecraft, game-server, java]
+description: The plain Minecraft Java Edition server from Mojang, version 26.3. Your desktop downloads it from Mojang. Zydra never ships it.
+notes:
+  - Launching writes `eula=true`, so launching means you accept the [Minecraft EULA](https://aka.ms/MinecraftEULA).
+  - In the console window, type `op YourName` and press Enter to make yourself an operator.
+  - Friends join at the address Zydra shows.
+docs: https://minecraft.wiki/w/Tutorial:Setting_up_a_Java_Edition_server
+features: [game-server, always-on]
+audience: {gamers: 95, developers: 15, creatives: 10}
+popularity: 70
+needs:
+  plan: any
+  memory-mb: 3072
+  disk-mb: 2048
+packages:
+  - attr: minecraft-server
+    unfree: true
+    licence: Minecraft EULA, fetched from Mojang
+inputs:
+  - id: memory
+    label: Server memory
+    kind: choice
+    default: 2G
+    choices: [1G, 2G, 3G, 4G]
+    env: MC_MEMORY
+ports:
+  - name: game
+    port: 25566
+    protocol: tcp
+    publish: game
+data: [server]
+files:
+  - path: server/eula.txt
+    text: "eula=true\n"
+    replace: true
+  - path: server/server.properties
+    text: "server-port=${PORT_GAME}\nmotd=A Minecraft server in Zydra\nview-distance=8\n"
+    replace: false
+services:
+  - name: server
+    dir: data/server
+    run: exec minecraft-server -Xms1G "-Xmx$MC_MEMORY"
+    awake: true
+    console: true
+    health:
+      tcp: game
+      timeout: 5m
