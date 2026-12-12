@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/recipes-dark.webp">
+  <img alt="recipes: ssh -t zydra.sh launch &lt;id&gt;" src=".github/assets/recipes-light.webp" width="100%">
+</picture>
+
 # Zydra recipes
 
 Launch recipes for [Zydra](https://zydra.sh), the desktop you reach with `ssh zydra.sh`. A recipe is one YAML file that tells Zydra how to install an app in your desktop, set it up and open it. Hermes Agent, a Minecraft server, Jellyfin and Blender are all recipes.
@@ -29,7 +34,7 @@ From your own computer, with the recipe's id (its folder name):
 ssh -t zydra.sh launch hermes-agent
 ```
 
-`ssh zydra.sh launch` lists every id. In the desktop, the Launch panel (Alt+Shift+Z) has the same list. Each recipe also has a page at `https://zydra.sh/launch/<id>/`.
+`ssh zydra.sh launch` lists every id. In the desktop, the Launch panel has the same list. Each recipe also has a page at `https://zydra.sh/launch/<id>/`.
 
 Nothing runs until you approve the launch screen. It shows what the recipe installs, the ports it opens and the credentials it asks for.
 
