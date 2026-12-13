@@ -44,4 +44,6 @@ Nothing runs until you approve the launch screen. It shows what the recipe insta
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). An app's own logo, used as its recipe's icon, stays the mark of the app's owner.
+Everything here is MIT, see [LICENSE](LICENSE): the recipes, their READMEs, the icons and the checker in [checker/](checker/). One exception: where a recipe's icon is the app's own logo, the logo stays the mark of the app's owner. It is here only to name that app, and the MIT licence gives no rights to it.
+
+The checker's dependencies are all under permissive licences (MIT, Apache-2.0, BSD, ISC, Unicode and similar). [checker/DEPENDENCIES](checker/DEPENDENCIES) lists each one, and CI refuses a dependency without such a licence.

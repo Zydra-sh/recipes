@@ -36,6 +36,9 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bash checker/lint.sh
 
+      - name: Dependency licences
+        run: node checker/licences.mjs
+
       - name: Install the builder's packages
         run: npm ci --prefix checker/frontend
 

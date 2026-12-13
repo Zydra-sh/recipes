@@ -1,6 +1,7 @@
 {
   "name": "zydra-recipe-checker",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "ajv": "6.15.0",

@@ -1,0 +1,72 @@
+# The checker's dependencies and their licences (kind name version licence),
+# written by the export with licences.mjs --list. CI runs licences.mjs.
+crate aho-corasick 1.1.5 Unlicense OR MIT
+crate block-buffer 0.10.4 MIT OR Apache-2.0
+crate cfg-if 1.0.4 MIT OR Apache-2.0
+crate cpufeatures 0.2.17 MIT OR Apache-2.0
+crate crypto-common 0.1.7 MIT OR Apache-2.0
+crate digest 0.10.7 MIT OR Apache-2.0
+crate displaydoc 0.2.7 MIT OR Apache-2.0
+crate equivalent 1.0.2 Apache-2.0 OR MIT
+crate form_urlencoded 1.2.3 MIT OR Apache-2.0
+crate generic-array 0.14.7 MIT
+crate hashbrown 0.17.1 MIT OR Apache-2.0
+crate icu_collections 2.3.0 Unicode-3.0
+crate icu_locale_core 2.3.0 Unicode-3.0
+crate icu_normalizer 2.3.0 Unicode-3.0
+crate icu_normalizer_data 2.3.0 Unicode-3.0
+crate icu_properties 2.3.0 Unicode-3.0
+crate icu_properties_data 2.3.0 Unicode-3.0
+crate icu_provider 2.3.1 Unicode-3.0
+crate idna 1.1.0 MIT OR Apache-2.0
+crate idna_adapter 1.2.2 Apache-2.0 OR MIT
+crate indexmap 2.14.2 Apache-2.0 OR MIT
+crate itoa 1.0.18 MIT OR Apache-2.0
+crate libc 0.2.189 MIT OR Apache-2.0
+crate litemap 0.8.3 Unicode-3.0
+crate memchr 2.8.3 Unlicense OR MIT
+crate percent-encoding 2.3.2 MIT OR Apache-2.0
+crate potential_utf 0.1.6 Unicode-3.0
+crate proc-macro2 1.0.107 MIT OR Apache-2.0
+crate quote 1.0.47 MIT OR Apache-2.0
+crate regex 1.13.1 MIT OR Apache-2.0
+crate regex-automata 0.4.18 MIT OR Apache-2.0
+crate regex-syntax 0.8.11 MIT OR Apache-2.0
+crate ryu 1.0.23 Apache-2.0 OR BSL-1.0
+crate serde 1.0.229 MIT OR Apache-2.0
+crate serde_core 1.0.229 MIT OR Apache-2.0
+crate serde_derive 1.0.229 MIT OR Apache-2.0
+crate serde_json 1.0.151 MIT OR Apache-2.0
+crate serde_norway 0.9.42 MIT OR Apache-2.0
+crate sha2 0.10.9 MIT OR Apache-2.0
+crate smallvec 1.15.2 MIT OR Apache-2.0
+crate stable_deref_trait 1.2.1 MIT OR Apache-2.0
+crate syn 2.0.119 MIT OR Apache-2.0
+crate syn 3.0.3 MIT OR Apache-2.0
+crate synstructure 0.13.2 MIT
+crate tinystr 0.8.4 Unicode-3.0
+crate typenum 1.20.1 MIT OR Apache-2.0
+crate unicode-ident 1.0.24 (MIT OR Apache-2.0) AND Unicode-3.0
+crate unsafe-libyaml-norway 0.2.15 MIT
+crate url 2.5.9 MIT OR Apache-2.0
+crate utf8_iter 1.0.4 Apache-2.0 OR MIT
+crate version_check 0.9.5 MIT/Apache-2.0
+crate writeable 0.6.4 Unicode-3.0
+crate yoke 0.8.3 Unicode-3.0
+crate yoke-derive 0.8.2 Unicode-3.0
+crate zerofrom 0.1.8 Unicode-3.0
+crate zerofrom-derive 0.1.7 Unicode-3.0
+crate zerotrie 0.2.5 Unicode-3.0
+crate zerovec 0.11.8 Unicode-3.0
+crate zerovec-derive 0.11.6 Unicode-3.0
+crate zmij 1.0.23 MIT
+crate zydra-creds 0.1.0 MIT
+crate zydra-recipe 0.1.0 MIT
+npm ajv 6.15.0 MIT
+npm fast-deep-equal 3.1.3 MIT
+npm fast-json-stable-stringify 2.1.0 MIT
+npm json-schema-traverse 0.4.1 MIT
+npm punycode 2.3.1 MIT
+npm uri-js 4.4.1 BSD-2-Clause
+npm yaml 2.9.1 ISC
+npm zydra-recipe-checker  MIT

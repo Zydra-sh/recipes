@@ -4,6 +4,7 @@ version = "0.1.0"
 edition = "2024"
 description = "Zydra launch recipes: the types (recipes/schema/zydra-recipe-1 and -2), their checks, loading recipes.json and user recipe files, references, inputs, templates and the launch approval."
 publish = false
+license = "MIT"
 
 [lib]
 doctest = false

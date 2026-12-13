@@ -1,7 +1,11 @@
-Exported from Zydra commit 83450ec912a25692bc7d7905aee6602565516b0e (2026-12-12).
+Exported from Zydra commit f0438bf8428b0e35cb5158eb3d4a20d6ff3e706f (2026-12-13).
 Command, in a Zydra checkout: node scripts/recipes-repo-export.mjs --out <clone of zydra-sh/recipes> --checker
 
 Everything in checker/ except lint.sh and MAINTAINERS comes from that export.
 Change it in Zydra and export again; edits here are overwritten. Production
 never runs this copy: the host builds and checks the catalog with its own
 Zydra release.
+
+The checker is under this repository's MIT licence (LICENSE). Its
+dependencies and their licences are in DEPENDENCIES; CI refuses one
+without a permissive licence (licences.mjs).
