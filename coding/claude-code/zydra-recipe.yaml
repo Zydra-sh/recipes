@@ -5,6 +5,9 @@ summary: Anthropic's coding agent, in a terminal in your desktop.
 category: coding
 tags: [anthropic, terminal]
 description: Claude Code reads your code, edits files and runs commands to finish the task you describe in plain words.
+notes:
+  - It comes with Zydra's desktop plugin, so it can open pages beside itself, send you notifications and checkpoint the machine.
+  - On a plan the desktop keeps running after you disconnect, so a long task carries on with your laptop closed. Answer it from your phone.
 docs: https://docs.anthropic.com/en/docs/claude-code/overview
 features: [agents, timeline]
 audience: {gamers: 5, developers: 95, creatives: 15}

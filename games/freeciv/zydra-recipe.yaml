@@ -6,6 +6,9 @@ summary: Build a civilisation from the stone age to space flight, turn by turn.
 category: games
 tags: [games, strategy, freeciv]
 description: "[Freeciv](https://www.freeciv.org), the open source game in the style of Civilization. Play against the computer, or join a game on the Freeciv server recipe."
+notes:
+  - Choose **Start New Game** to play against the computer.
+  - A long game can stay open between sittings. The window is where you left it when you `ssh zydra.sh` again.
 docs: https://freeciv.fandom.com/wiki/Getting_Started
 features: [desktop-app]
 audience: {gamers: 80, developers: 20, creatives: 15}

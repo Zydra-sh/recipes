@@ -6,6 +6,9 @@ summary: Survive after the end of the world in this deep roguelike.
 category: games
 tags: [games, roguelike, survival]
 description: "[Cataclysm: Dark Days Ahead](https://cataclysmdda.org) is an open source survival roguelike, drawn with tiles. Scavenge, craft, build cars and fight off zombies in a world that keeps going after the end."
+notes:
+  - Press `?` for help and the key bindings.
+  - The desktop's timeline can rewind the whole machine, saves included, to a point before a bad death.
 docs: https://cataclysmdda.org/
 features: [desktop-app]
 audience: {gamers: 80, developers: 20, creatives: 10}

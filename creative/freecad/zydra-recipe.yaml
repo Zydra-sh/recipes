@@ -6,6 +6,9 @@ summary: Design real-world parts and objects in 3D with FreeCAD.
 category: creative
 tags: [cad, 3d, 3d-printing, gpu]
 description: "[FreeCAD](https://www.freecad.org) 1.1, open source parametric CAD for parts to 3D print, furniture and machines. Change a number later and the model rebuilds to match."
+notes:
+  - Export a part as STL or STEP from **File**, **Export**, then slice it with the OrcaSlicer recipe on the same desktop.
+  - On a paid plan, copy files in from your computer with `scp part.step zydra.sh:`.
 docs: https://wiki.freecad.org/Getting_started
 features: [gpu, desktop-app]
 audience: {gamers: 10, developers: 45, creatives: 70}

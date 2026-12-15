@@ -6,6 +6,9 @@ summary: Clean, repair and simplify 3D meshes for printing and scans.
 category: creative
 tags: [3d, 3d-printing, mesh]
 description: "[MeshLab](https://www.meshlab.net) opens, cleans, repairs and simplifies 3D meshes in STL, OBJ or PLY, the kind you get from 3D scans or need for 3D printing."
+notes:
+  - The clean-up tools are under **Filters**, **Cleaning and Repairing**. Simplifying is under **Filters**, **Remeshing, Simplification and Reconstruction**.
+  - Slice the result with the OrcaSlicer recipe on the same desktop.
 docs: https://www.meshlab.net/
 features: [gpu, desktop-app]
 audience: {gamers: 5, developers: 25, creatives: 75}

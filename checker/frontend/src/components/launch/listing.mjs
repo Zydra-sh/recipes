@@ -100,6 +100,17 @@ export function facts(recipe) {
   };
 }
 
+/**
+ * Whether a recipe's page is for search engines: it says something of this recipe that no other catalog can, its
+ * own notes, its ports (with the zydra.page address they get) or the memory and disk it asks for. A page with none of
+ * these repeats its summary and the template around it, so it says noindex and stays out of the sitemap
+ * (routes/launch/[id], scripts/llms-texts.mjs) until its recipe gains one: Google counts many near-alike pages as
+ * scaled content.
+ */
+export function indexed(recipe) {
+  return (recipe.notes ?? []).length > 0 || (recipe.ports ?? []).length > 0 || Boolean(recipe.needs?.["memory-mb"] || recipe.needs?.["disk-mb"]);
+}
+
 /** The ranking's weights: popularity, distance from the crowds already served, how new its features are. */
 export const WEIGHTS = { popularity: 0.45, audience: 0.3, features: 0.25 };
 

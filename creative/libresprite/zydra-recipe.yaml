@@ -6,6 +6,8 @@ summary: Draw and animate sprites frame by frame, and export sprite sheets.
 category: creative
 tags: [art, pixel-art, animation]
 description: LibreSprite, a free fork of Aseprite, for pixel art and sprite animation with onion skin and sprite sheets.
+notes:
+  - "**File**, **Export Sprite Sheet** puts every frame in one PNG for a game engine, such as the Godot engine or LÖVE game starter recipes on the same desktop."
 docs: https://libresprite.github.io/
 features: [desktop-app]
 audience: {gamers: 45, developers: 20, creatives: 70}

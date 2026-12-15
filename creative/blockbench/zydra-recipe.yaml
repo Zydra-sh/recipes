@@ -6,6 +6,9 @@ summary: Make low-poly 3D models and textures, for Minecraft mods or any game.
 category: creative
 tags: [3d, minecraft, modelling, art]
 description: "[Blockbench](https://www.blockbench.net) is the modelling app many Minecraft creators use for blocks, items and mobs. You paint textures straight onto the model and export for Java or Bedrock, or as glTF and OBJ for other engines."
+notes:
+  - Projects save as `.bbmodel` files. Keep them in your home folder, which the desktop's timeline can rewind.
+  - Plugins install from **File**, **Plugins**.
 docs: https://www.blockbench.net/wiki/
 features: [desktop-app]
 audience: {gamers: 45, developers: 25, creatives: 80}

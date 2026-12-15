@@ -6,6 +6,9 @@ summary: Make 3D models by writing code, with a live preview.
 category: creative
 tags: [cad, 3d, 3d-printing]
 description: "[OpenSCAD](https://openscad.org) builds 3D models from code, which suits parts for 3D printing. Models are plain text, so coding agents in your desktop can write them too."
+notes:
+  - Turn on **Design**, **Automatic Reload and Preview**, and the preview follows a coding agent's edits to the file.
+  - Press F6 to render, export STL from **File**, **Export**, and slice it with the OrcaSlicer recipe on the same desktop.
 docs: https://openscad.org/documentation.html
 features: [desktop-app]
 audience: {gamers: 5, developers: 60, creatives: 70}
