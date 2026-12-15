@@ -6,6 +6,8 @@ summary: Draw and animate pixel art for games, with layers, frames and palettes.
 category: creative
 tags: [art, pixel-art, gamedev]
 description: "[Pixelorama](https://pixelorama.org) is a free, open-source pixel art editor made with Godot. It also does tilemaps."
+notes:
+  - Projects save as `.pxo` files. Export PNG frames, a GIF or a sprite sheet for the Godot engine recipe on the same desktop.
 docs: https://pixelorama.org/
 features: [desktop-app]
 audience: {gamers: 40, developers: 20, creatives: 80}

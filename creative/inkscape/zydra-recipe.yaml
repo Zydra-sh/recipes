@@ -6,6 +6,9 @@ summary: Draw logos, icons and diagrams as vector art with Inkscape.
 category: creative
 tags: [art, vector, svg, design]
 description: Inkscape 1.4, a free vector editor in the spirit of Illustrator. It saves SVG, so your drawings go straight onto the web.
+notes:
+  - "**File**, **Export** writes PNG at any size."
+  - "**Save As** with the Plain SVG type leaves out Inkscape's own extra data, which suits the web."
 docs: https://inkscape.org/learn/
 features: [desktop-app]
 audience: {gamers: 5, developers: 15, creatives: 80}

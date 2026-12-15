@@ -6,6 +6,8 @@ summary: A focused, beautiful roguelike with twenty-six levels and one amulet to
 category: games
 tags: [games, roguelike]
 description: "[Brogue: Community Edition](https://github.com/tmewett/BrogueCE) keeps the dungeon crawl simple: no classes, no experience levels and no grinding. You grow stronger only through the items you find and choose to enchant."
+notes:
+  - The game stays open when you disconnect, so a run waits for you until you `ssh zydra.sh` again, from any computer with your key.
 docs: https://github.com/tmewett/BrogueCE
 features: [desktop-app]
 audience: {gamers: 75, developers: 25, creatives: 15}

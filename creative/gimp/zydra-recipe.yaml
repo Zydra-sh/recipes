@@ -6,6 +6,9 @@ summary: Edit photos and images with layers, masks and filters.
 category: creative
 tags: [art, photo, image]
 description: GIMP 3.2, the long-running free alternative to Photoshop, for retouching photos and making graphics.
+notes:
+  - It opens Photoshop's PSD files as well as its own XCF.
+  - On a paid plan, copy pictures in from your computer with `scp photo.jpg zydra.sh:`.
 docs: https://docs.gimp.org/
 features: [desktop-app]
 audience: {gamers: 5, developers: 10, creatives: 85}

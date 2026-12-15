@@ -6,6 +6,8 @@ summary: Race karts against the computer in the free SuperTuxKart.
 category: games
 tags: [games, racing, gpu]
 description: The free and open source kart racer starring Tux, with a story mode, battle arenas and soccer.
+notes:
+  - To race friends, launch the SuperTuxKart server recipe too.
 docs: https://supertuxkart.net/Main_Page
 features: [gpu, desktop-app]
 audience: {gamers: 85, developers: 10, creatives: 10}

@@ -5,6 +5,8 @@ summary: A simple window for chatting with the Codex coding agent about your pro
 category: coding
 tags: [openai, codex, app]
 description: T3 Code 0.1.8 is a window where you chat with Codex about your projects instead of typing in a terminal. It runs the desktop's own Codex.
+notes:
+  - Your OpenAI key stays with Zydra's host. Codex holds a placeholder, and the host swaps in the key only on the way to OpenAI.
 docs: https://github.com/pingdotgg/t3code
 features: [agents, desktop-app]
 audience: {gamers: 5, developers: 85, creatives: 15}

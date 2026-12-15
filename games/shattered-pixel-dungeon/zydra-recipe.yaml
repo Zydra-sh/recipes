@@ -6,6 +6,9 @@ summary: A pixel-art roguelike dungeon crawl in short, replayable runs.
 category: games
 tags: [games, roguelike]
 description: Go down the dungeon, find gear, and lose it all to a rat. Every run is a new dungeon.
+notes:
+  - Six heroes and 26 floors, played with the keyboard or the mouse. You probably won't win your first run.
+  - The game stays open when you disconnect, so a run waits until you `ssh zydra.sh` again.
 docs: https://shatteredpixel.com/
 features: [desktop-app]
 audience: {gamers: 80, developers: 20, creatives: 10}

@@ -1,4 +1,4 @@
-Exported from Zydra commit f0438bf8428b0e35cb5158eb3d4a20d6ff3e706f (2026-12-13).
+Exported from Zydra commit e31a4ba54717250e70b22bfb9245cdd36c98bb0f (2026-12-14).
 Command, in a Zydra checkout: node scripts/recipes-repo-export.mjs --out <clone of zydra-sh/recipes> --checker
 
 Everything in checker/ except lint.sh and MAINTAINERS comes from that export.

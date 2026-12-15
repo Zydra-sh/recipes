@@ -8,8 +8,11 @@
 //
 //   node scripts/recipes-catalog.mjs
 //       From ../recipes: writes src/generated/recipes.json (the site and the
-//       web app import it) and public/recipes.json (served at /recipes.json).
-//       `npm run build` and `npm run dev` run it first.
+//       web app import it) and public/recipes.json (served at /recipes.json),
+//       and each recipe's icon as public/launch/icon/<id>.svg, which the
+//       pages load as a file the browser keeps (components/launch/icons.ts)
+//       instead of carrying every icon in every page. `npm run build` and
+//       `npm run dev` run it first.
 //   node scripts/recipes-catalog.mjs --recipes DIR --out FILE [--templates DIR]
 //       Writes only FILE (nix/zydra-recipes.nix builds the catalog so).
 //   node scripts/recipes-catalog.mjs --layout categories --recipes DIR --out FILE [--tools FILE] [--templates DIR]
@@ -21,15 +24,15 @@
 //       The shipped tools to check against, in place of DIR/shipped-tools.json
 //       (the host passes its own release's list).
 //   ZYDRA_RECIPES_CATALOG=FILE node scripts/recipes-catalog.mjs
-//       Installs that prebuilt catalog in place of building one: the site's
-//       Nix build, so the site, the guest image and the front door carry
-//       the same store file.
+//       Installs that prebuilt catalog (and its icons) in place of building
+//       one: the site's Nix build, so the site, the guest image and the
+//       front door carry the same store file.
 //
 // A recipe may name in `tools` only names from recipes/shipped-tools.json.
 // That file is generated from the guest image (nix/guest-tools.nix
 // shippedTools), and the image refuses to build while it names a tool the
 // image does not ship.
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import Ajv from "ajv";
@@ -983,6 +986,12 @@ function main(argv) {
     text = serialize(catalog);
   }
   for (const file of outputs) write(file, text);
+  // The site's copy also gets the icons, beside public/recipes.json; the nix catalog (--out) is the file alone.
+  if (!option("--out")) {
+    const icons = join(here, "../public/launch/icon");
+    rmSync(icons, { recursive: true, force: true });
+    for (const recipe of JSON.parse(text).recipes) if (recipe.icon) write(join(icons, `${recipe.id}.svg`), recipe.icon);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main(process.argv.slice(2));

@@ -5,6 +5,8 @@ summary: An open-source coding agent with a friendly terminal screen. It uses Cl
 category: coding
 tags: [anthropic, terminal, open-source]
 description: "[OpenCode](https://opencode.ai) 1.19.5, an open-source coding agent for the terminal."
+notes:
+  - Your Anthropic key stays with Zydra's host. OpenCode holds a placeholder, and the host swaps in the key only on the way to Anthropic.
 docs: https://opencode.ai/docs/
 features: [agents]
 audience: {gamers: 5, developers: 90, creatives: 10}
