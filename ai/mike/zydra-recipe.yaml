@@ -1,14 +1,15 @@
 zydra-recipe: 2
 id: mike
-version: 1
+version: 2
 name: MikeOSS
 summary: Open-source legal AI for document review, drafting and US case-law research, on your own desktop.
 category: ai
 tags: [legal, law, documents, drafting, docker]
 description: "[MikeOSS](https://mikeoss.com) (MIT) reviews and drafts documents with the model you choose and researches US case law through CourtListener. It runs as its own Docker stack: the app, Supabase and RustFS storage. Its mail goes to your desktop's Mailbox."
 notes:
-  - The first launch takes about 3 minutes, most of it downloading MikeOSS's 6 GB of Docker images. Later starts take about 20 seconds.
-  - Sign-up fills in your desktop's mail address and the confirmation arrives in the Mailbox. Sign-up closes a minute after the first account is confirmed.
+  - The first launch takes about 3 minutes, most of it downloading MikeOSS's 4.5 GB of Docker images. Later starts take about 20 seconds.
+  - Sign-up fills in your desktop's mail address, and the confirmation arrives in the Mailbox. Sign-up closes about a minute after the first account has its password.
+  - "Launching it again moves an older MikeOSS to this version, 2.2.0: your account, documents and keys stay, and it is down for a few minutes."
   - "Local models: in `~/projects/mike` run `docker compose --profile ollama up -d`, then `docker compose exec ollama ollama pull qwen3:4b`."
   - Error reports to MikeOSS's Sentry are off (`SENTRY_DISABLED=true` in `~/projects/mike/.env`), since your documents are involved.
   - MikeOSS starts again whenever the desktop starts; stopping the recipe stops its containers.
@@ -19,35 +20,34 @@ popularity: 25
 needs:
   plan: any
   memory-mb: 2048
-  disk-mb: 7168
+  disk-mb: 5120
 packages: [openssl]
 tools: [git, curl]
 setup:
-  # Mike's own self-host steps (https://mikeoss.com/deploy) at main of 2026-12-09, checked by its commit: the first
-  # with configured-only sign-in providers (no Google button without Google) whose images are published
-  # (2.1.0-dev.137). The desktop's Docker only sees files under ~/projects, ~/workflows and ~/Downloads, and Mike's
-  # stack mounts files of its checkout.
+  # Mike's own self-host steps (https://mikeoss.com/deploy) at its release v2.2.0, checked by its commit. The desktop's
+  # Docker only sees files under ~/projects, ~/workflows and ~/Downloads, and Mike's stack mounts files of its checkout.
   - >-
     mkdir -p ~/projects && { [ -d ~/projects/mike/.git ] || { rm -rf ~/projects/.mike-clone && git init -q ~/projects/.mike-clone && cd ~/projects/.mike-clone
-    && git fetch -q --depth 1 https://github.com/open-legal-products/mike.git e31199bdfa7b54f6eaff473b81271f1ab222d894 && git checkout -q FETCH_HEAD
+    && git fetch -q --depth 1 https://github.com/open-legal-products/mike.git 44068a52c8a5e31aa70ac8da81766e1bd83a2447 && git checkout -q FETCH_HEAD
     && mv ~/projects/.mike-clone ~/projects/mike; }; }
-  # The desktop's umask is 077, and Postgres reads its init file (roles.sql: the logins' passwords) as its own user:
-  # unreadable, the first start skips it and the auth and data services never log in.
-  - cd ~/projects/mike && test "$(git rev-parse HEAD)" = e31199bdfa7b54f6eaff473b81271f1ab222d894 && chmod a+r docker/db-init/roles.sql
   # Two secrets of its own (openssl rand -hex 32), no placeholder model keys, error reports to Mike's Sentry off.
   - cd ~/projects/mike && { [ -f backend/.env ] || (umask 077 && sed -e "s/^\(DOWNLOAD_SIGNING_SECRET\)=.*/\1=$(openssl rand -hex 32)/" -e "s/^\(USER_API_KEYS_ENCRYPTION_SECRET\)=.*/\1=$(openssl rand -hex 32)/" -e 's/^\(\(GEMINI\|ANTHROPIC\|OPENAI\)_API_KEY\)=.*/\1=/' -e 's/^SENTRY_DISABLED=.*/SENTRY_DISABLED=true/' backend/.env.example > backend/.env); }
-  # The images published for that commit; Google sign-in off (Mike then hides its button). Sign-up confirms by email,
-  # which Supabase's auth sends to the desktop's Mailbox (compose.yml); the service closes sign-up once the first
-  # account is confirmed. Zydra's compose file on top.
+  # Google sign-in off (Mike then hides its button). Sign-up confirms by email, which Supabase's auth sends to the
+  # desktop's Mailbox (compose.yml); the service closes sign-up once the first account is confirmed.
   - >-
-    cd ~/projects/mike && { [ -f .env ] || (umask 077 && sed -e 's/^MIKE_IMAGE_TAG=.*/MIKE_IMAGE_TAG=2.1.0-dev.137/' -e 's/^SENTRY_DISABLED=.*/SENTRY_DISABLED=true/'
+    cd ~/projects/mike && { [ -f .env ] || (umask 077 && sed -e 's/^MIKE_IMAGE_TAG=.*/MIKE_IMAGE_TAG=2.2.0/' -e 's/^SENTRY_DISABLED=.*/SENTRY_DISABLED=true/'
     -e 's/^GOTRUE_EXTERNAL_GOOGLE_ENABLED=.*/GOTRUE_EXTERNAL_GOOGLE_ENABLED=false/' .env.example > .env); }
   - >-
     cd ~/projects/mike && { grep -qx COMPOSE_PROJECT_NAME=mike .env || printf '%s\n' GOTRUE_DISABLE_SIGNUP=false R2_PUBLIC_ENDPOINT_URL=http://zydra-storage.invalid
     OLLAMA_BASE_URL=http://ollama:11434/v1 COMPOSE_PROJECT_NAME=mike COMPOSE_FILE=docker-compose.yml:zydra/compose.yml >> .env; }
-  # nginx's workers serve prefill.js as their own user: the desktop's umask 077 left it unreadable (a 403).
-  - mkdir -p ~/projects/mike/zydra && cp "$ZYDRA_DATA/compose.yml" "$ZYDRA_DATA/nginx.conf" "$ZYDRA_DATA/prefill.js" ~/projects/mike/zydra/ && chmod a+r ~/projects/mike/zydra/prefill.js
-  - cd ~/projects/mike && docker compose pull --quiet
+  # Zydra's files and the images. An older MikeOSS a removed recipe left in ~/projects/mike moves to 2.2.0 here too.
+  - bash "$ZYDRA_DATA/update.sh" download
+  - bash "$ZYDRA_DATA/update.sh" install
+upgrade:
+  # The download runs beside the running MikeOSS. The install keeps the accounts, documents and settings, and puts the
+  # old version back when the new one does not start.
+  - bash "$ZYDRA_DATA/update.sh" download
+  - bash "$ZYDRA_DATA/update.sh" install
 files:
   - path: compose.yml
     replace: true
@@ -61,9 +61,18 @@ files:
       # gateway, on loopback, for the links in that mail.
       services:
         db: {ports: !reset []}
-        storage: {ports: !reset []}
+        # Mike names these two "latest": the releases this recipe was tested with.
+        storage:
+          image: rustfs/rustfs:1.1.0@sha256:2b7ab5b97481d4670de29826b09999ec809ad94e1825cec39642023477742620
+          ports: !reset []
+        createbucket: {image: "amazon/aws-cli:2.44.6@sha256:e07188145126632ca45119edb68b75d58d1892d208eb5700b3ac669c1f0b5991"}
         redis: {ports: !reset []}
-        backend: {ports: !reset []}
+        # Mike converts .doc files in a jail of its image, which needs these two
+        # devices. The desktop's Docker has no root of its own (rootless), so
+        # neither the image nor Mike can make them: the desktop's are lent.
+        backend:
+          ports: !reset []
+          volumes: ["/dev/null:/opt/mike-soffice-jail/dev/null", "/dev/urandom:/opt/mike-soffice-jail/dev/urandom"]
         frontend: {ports: !reset []}
         auth:
           environment:
@@ -74,7 +83,7 @@ files:
         mailpit: {profiles: [mailpit], ports: !reset []}
         gateway: {ports: !override ["127.0.0.1:54321:8000"]}
         web:
-          image: nginx:alpine
+          image: nginx:1.31-alpine
           ports: ["127.0.0.1:3000:8080"]
           volumes: ["./zydra/nginx.conf:/etc/nginx/conf.d/default.conf:ro", "./zydra/prefill.js:/etc/nginx/zydra-prefill.js:ro"]
           depends_on: [frontend, storage]
@@ -184,9 +193,8 @@ files:
       # sign-up once the first account is confirmed, and stops them when the
       # service stops (stopping the recipe, or the desktop shutting down).
       cd "$HOME/projects/mike" || exit 1
-      mkdir -p zydra && cp "${ZYDRA_DATA}/compose.yml" "${ZYDRA_DATA}/nginx.conf" "${ZYDRA_DATA}/prefill.js" zydra/ || exit 1
-      # nginx's workers read prefill.js as their own user.
-      chmod a+r zydra/prefill.js
+      # Waits for an update that runs now, and undoes one that was cut off.
+      bash "$ZYDRA_DATA/update.sh" start || exit 1
       # A new database takes longer than its health check allows on the first
       # start, which fails up; the next try finds it ready.
       ok=; for try in 1 2 3 4; do docker compose up --no-build -d && ok=1 && break; sleep 5; done
@@ -196,19 +204,159 @@ files:
       while :; do
         sleep 10 & wait $!
         # A minute after the first account was confirmed (its link in the
-        # desktop's Mailbox), so its first steps are not cut by the auth
-        # service starting again. Mike's own first-run setup would not close
-        # sign-up, and Mike can be published at a zydra.page link.
+        # desktop's Mailbox) and got its password, or ten minutes after the
+        # link alone: closing sign-up starts the auth service again, which
+        # must not cut the account's first steps. Mike's own first-run setup
+        # would not close it, and Mike can be published at a zydra.page link.
+        # The setting is kept once the service runs with it.
         if grep -qx GOTRUE_DISABLE_SIGNUP=false .env; then
-          n=$(docker compose exec -T db psql -U postgres -tAc "select count(*) from auth.users where email_confirmed_at < now() - interval '1 minute'" 2>/dev/null | tr -d ' ')
+          n=$(docker compose exec -T db psql -U postgres -tAc "select count(*) from auth.users where email_confirmed_at < now() - case raw_user_meta_data->>'password_pending' when 'true' then interval '10 minutes' else interval '1 minute' end" 2>/dev/null | tr -d ' ')
           if [ "$n" -gt 0 ] 2>/dev/null; then
-            sed -i 's/^GOTRUE_DISABLE_SIGNUP=false$/GOTRUE_DISABLE_SIGNUP=true/' .env && docker compose up --no-build -d auth
+            GOTRUE_DISABLE_SIGNUP=true docker compose up --no-build -d auth && sed -i 's/^GOTRUE_DISABLE_SIGNUP=false$/GOTRUE_DISABLE_SIGNUP=true/' .env
           fi
         fi
         # The proxy is down for a minute: start over (up again).
         if docker compose ps --status running --services | grep -qx web; then down=0; else down=$((down + 1)); fi
         [ "$down" -lt 6 ] || exit 1
       done
+  - path: update.sh
+    replace: true
+    text: |
+      # Zydra (recipes/mike): brings ~/projects/mike to MikeOSS 2.2.0.
+      #   download  the new version and its images, beside the running one
+      #   install   a new checkout gets Zydra's files; an older MikeOSS is
+      #             stopped, copied, moved to 2.2.0 (Mike's own migrations)
+      #             and started. If it does not start, all is put back.
+      #   start     undoes an install that was cut off, and gives a 2.2.0
+      #             checkout Zydra's files as they are now (run.sh)
+      # Run again, each does only what is left. Accounts, documents, settings
+      # and the secrets in backend/.env stay.
+      version=2.2.0
+      commit=44068a52c8a5e31aa70ac8da81766e1bd83a2447
+      images="mike-backend@sha256:53f0d26d6c6909176037b1113fde4067aff4619600f7a800ac194fd60bb7bd8b mike-frontend@sha256:37ae4b1841b56729df34ed1ec18986024c362214611fa39869e2046ad6858f4a"
+      repo=ghcr.io/open-legal-products
+      cd "$HOME/projects/mike" || exit 1
+      umask 077
+      mkdir -p zydra && exec 9> zydra/lock && flock 9 || exit 1
+      old=zydra/before-update
+
+      say() { printf 'MikeOSS: %s\n' "$*"; }
+      has_volume() { docker volume inspect "$1" > /dev/null 2>&1; }
+      copy_volume() {
+        docker run --rm --network none --entrypoint sh -v "$1:/from:ro" -v "$2:/to" nginx:1.31-alpine -c 'find /to -mindepth 1 -delete && cp -a /from/. /to/'
+      }
+      # The desktop's umask is 077, and the containers' own users read these:
+      # without roles.sql Postgres never makes the services' logins.
+      readable() {
+        chmod a+r docker/db-init/roles.sql zydra/prefill.js || return 1
+        for file in docker/storage-guard.mjs docker/storage-cors.mjs supabase/gateway.conf supabase/verify_backoff.js; do
+          [ ! -f "$file" ] || chmod a+r "$file" || return 1
+        done
+      }
+      zydra_files() { cp "$ZYDRA_DATA/compose.yml" "$ZYDRA_DATA/nginx.conf" "$ZYDRA_DATA/prefill.js" zydra/ && readable; }
+      # A new database takes longer than its health check allows.
+      up() { for try in 1 2 3 4; do docker compose up --no-build --remove-orphans -d && return 0; sleep 5; done; return 1; }
+      answers() {
+        for try in $(seq 60); do
+          curl -fsS -m 5 -o /dev/null -H 'Host: localhost:3000' http://127.0.0.1:3000/api/health 2> /dev/null && return 0
+          sleep 2
+        done
+        return 1
+      }
+      setting() { grep -q "^$1=." .env || { sed -i "/^$1=/d" .env && printf '%s\n' "$1=$2" >> .env; }; }
+
+      put_back() {
+        docker compose stop -t 10
+        if [ -e $old/copied ]; then
+          for name in db_data storage_data redis_data; do
+            ! has_volume "mike_before_$name" || copy_volume "mike_before_$name" "mike_$name" || return 1
+          done
+        fi
+        git checkout -q -f "$(cat $old/commit)" && cp -p $old/env .env && cp -p $old/backend.env backend/.env && cp -p $old/zydra/* zydra/ && readable || return 1
+        # As it was before: an update of a stopped MikeOSS leaves it stopped.
+        [ ! -e $old/running ] || up || return 1
+        forget
+      }
+      # The copies hold the person's data: none stays behind. "ready" goes
+      # first: without it nothing is put back any more, and the next start
+      # finishes this if it is cut off.
+      forget() {
+        rm -f $old/ready || return 1
+        for name in db_data storage_data redis_data; do ! has_volume "mike_before_$name" || docker volume rm "mike_before_$name" > /dev/null || return 1; done
+        rm -rf $old
+      }
+      move() {
+        docker compose stop -t 10 || return 1
+        for name in db_data storage_data redis_data; do
+          ! has_volume "mike_$name" || copy_volume "mike_$name" "mike_before_$name" || return 1
+        done
+        touch $old/copied
+        git checkout -q $commit && zydra_files || return 1
+        sed -i "s/^MIKE_IMAGE_TAG=.*/MIKE_IMAGE_TAG=$version/" .env || return 1
+        # Storage had RustFS's published default keys.
+        setting STORAGE_ACCESS_KEY "$(openssl rand -hex 16)" && setting STORAGE_SECRET_KEY "$(openssl rand -hex 32)" || return 1
+        # Mike's names for these before 2.2.0.
+        sed -i -e 's/^MIKE_WORKFLOWS_/MIKE_SKILLS_/' -e 's/^WORKFLOW_CONTRIBUTIONS_/SKILL_CONTRIBUTIONS_/' -e 's|\(Open-Legal-Products/mike-\)workflows$|\1skills|' backend/.env || return 1
+        up && answers && docker compose exec -T backend /usr/local/libexec/mike-as-parser check > /dev/null
+      }
+
+      if [ -e $old/ready ]; then
+        say "the last update was cut off; putting the version before it back"
+        put_back || { say "that did not work; the copies stay in the Docker volumes mike_before_*"; exit 1; }
+      elif [ -e $old ]; then
+        # A new install must not start on an older one's leftovers.
+        forget || [ "$1" = start ] || exit 1
+      fi
+
+      now=$(sed -n 's/^MIKE_IMAGE_TAG=//p' .env | tail -n 1)
+      [ -n "$now" ] || now=$(cat VERSION)
+      if [ "$1" = start ]; then
+        [ "$now" != "$version" ] || zydra_files
+        exit
+      fi
+      if [ "$now" != "$version" ] && [ "$(printf '%s\n' "$now" $version | sort -V | tail -n 1)" = "$now" ]; then
+        say "~/projects/mike runs $now, newer than this recipe's $version; it stays as it is"
+        exit 0
+      fi
+
+      case $1 in
+        download)
+          git cat-file -e $commit 2> /dev/null || git fetch -q --depth 1 https://github.com/open-legal-products/mike.git $commit || exit 1
+          for image in $images; do
+            docker pull -q "$repo/$image" && docker tag "$repo/$image" "$repo/$(echo "$image" | cut -d@ -f1):$version" || exit 1
+          done
+          git show $commit:docker-compose.yml > zydra/next.yml || exit 1
+          MIKE_IMAGE_TAG=$version docker compose --project-directory . -f zydra/next.yml -f "$ZYDRA_DATA/compose.yml" pull --quiet --policy missing
+          status=$?
+          rm -f zydra/next.yml
+          exit $status ;;
+        install)
+          if [ "$now" = "$version" ]; then
+            [ "$(git rev-parse HEAD)" = $commit ] || { say "~/projects/mike is not at v$version's commit"; exit 1; }
+            setting STORAGE_ACCESS_KEY "$(openssl rand -hex 16)" && setting STORAGE_SECRET_KEY "$(openssl rand -hex 32)" && zydra_files
+            exit
+          fi
+          if ! git diff --quiet HEAD; then
+            say "you changed files of ~/projects/mike ($(git diff --name-only HEAD | tr '\n' ' ')). Undo that with git stash there, then launch again. Version $now keeps running"
+            exit 1
+          fi
+          mkdir -p $old/zydra && git rev-parse HEAD > $old/commit && cp -p .env $old/env && cp -p backend/.env $old/backend.env || exit 1
+          cp -p zydra/compose.yml zydra/nginx.conf zydra/prefill.js $old/zydra/ || exit 1
+          after="stays off"
+          if docker compose ps --status running --services | grep -qx web; then touch $old/running; after="runs again"; fi
+          touch $old/ready || exit 1
+          say "moving $now to $version, about 2 minutes"
+          if move; then
+            forget
+            docker image rm "$repo/mike-backend:$now" "$repo/mike-frontend:$now" > /dev/null 2>&1
+            ! has_volume mike_storage_cors || docker volume rm mike_storage_cors > /dev/null 2>&1
+            say "version $version runs, with your accounts and documents"
+          else
+            docker compose logs --tail 20 db-init skill-sync backend
+            put_back && say "version $version did not start; version $now $after, with everything as it was" || say "version $version did not start and $now did not come back; the copies are in the Docker volumes mike_before_*"
+            exit 1
+          fi ;;
+      esac
 services:
   - name: mike
     run: exec bash "$ZYDRA_DATA/run.sh"
@@ -221,6 +369,6 @@ cleanup:
 open:
   - website: http://localhost:3000/
 ready:
-  - "**Sign up** in the MikeOSS window. Your desktop's mail address is already filled in, and the link in the Mailbox's confirmation signs you in."
-  - Then add a model key under **Settings > Bring Your Own Keys**.
+  - "**Sign up** in the MikeOSS window, or log in if you have an account here. Your desktop's mail address is filled in; the link in the Mailbox's confirmation works for 10 minutes."
+  - Then add a model key under **Settings > API Keys**.
   - "A tour of MikeOSS: [mikeoss.com](https://mikeoss.com)"
