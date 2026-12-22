@@ -277,10 +277,13 @@ files:
         [ ! -e $old/running ] || up || return 1
         forget
       }
-      # The copies hold the person's data: none stays behind.
+      # The copies hold the person's data: none stays behind. "ready" goes
+      # first: without it nothing is put back any more, and the next start
+      # finishes this if it is cut off.
       forget() {
+        rm -f $old/ready || return 1
+        for name in db_data storage_data redis_data; do ! has_volume "mike_before_$name" || docker volume rm "mike_before_$name" > /dev/null || return 1; done
         rm -rf $old
-        for name in db_data storage_data redis_data; do ! has_volume "mike_before_$name" || docker volume rm "mike_before_$name" > /dev/null; done
       }
       move() {
         docker compose stop -t 10 || return 1
@@ -301,7 +304,8 @@ files:
         say "the last update was cut off; putting the version before it back"
         put_back || { say "that did not work; the copies stay in the Docker volumes mike_before_*"; exit 1; }
       elif [ -e $old ]; then
-        forget
+        # A new install must not start on an older one's leftovers.
+        forget || [ "$1" = start ] || exit 1
       fi
 
       now=$(sed -n 's/^MIKE_IMAGE_TAG=//p' .env | tail -n 1)
